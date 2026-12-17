@@ -1,6 +1,37 @@
-import React, { useState } from 'react'
+import React from 'react'
+import styled from 'styled-components'
 
-import { Panel, PanelTitle, Muted, Row, Tag, SmallButton, ROLE_LABELS, pp } from 'components/Panel'
+import { Panel, PanelTitle, Muted, Tag, SmallButton, Details, ROLE_LABELS, pts } from 'components/Panel'
+import campeoesDataset from 'database/champions.json'
+
+const aliasDe = (nome) => (campeoesDataset.find((c) => c.name === nome) || campeoesDataset.find((c) => c.alias === nome))?.alias
+
+const Cartao = styled.div`
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  column-gap: 10px;
+  align-items: start;
+  padding: 8px;
+  margin-bottom: 8px;
+  border-radius: 6px;
+  background: ${({ destaque }) => (destaque ? 'rgba(255, 225, 77, 0.1)' : 'rgba(255, 255, 255, 0.05)')};
+  border: 1px solid ${({ destaque }) => (destaque ? 'rgba(255, 225, 77, 0.45)' : 'rgba(255, 255, 255, 0.1)')};
+`
+
+const Icone = styled.div`
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  background-color: rgba(255, 255, 255, 0.08);
+  background-size: cover;
+  background-position: center;
+`
+
+const Destaque = styled.span`
+  font-size: 15px;
+  font-weight: bold;
+  color: ${({ v }) => (v < 0 ? '#ffb199' : '#8be28b')};
+`
 
 const Faixa = ({ s }) =>
   s.outside_range_share > 0.05 ? (
@@ -11,22 +42,12 @@ const Alvos = ({ alvos }) =>
   (alvos || []).length ? (
     <span>
       {alvos.map((a) => (
-        <Tag key={a.enemy} tone={a.favors === 'us' ? 'blue' : 'red'}>{a.favors === 'us' ? 'good into' : 'weak into'} {a.enemy}</Tag>
+        <Tag key={a.enemy} tone={a.favors === 'us' ? undefined : 'warn'}>{a.favors === 'us' ? 'good into' : 'weak into'} {a.enemy}</Tag>
       ))}
     </span>
   ) : null
 
-const Evidencia = ({ textos }) => {
-  const [aberto, setAberto] = useState(false)
-  const itens = Object.values(textos || {})
-  if (!itens.length) return null
-  return (
-    <div style={{ marginTop: 6 }}>
-      <SmallButton onClick={() => setAberto(!aberto)}>{aberto ? 'Hide evidence' : 'How reliable is this?'}</SmallButton>
-      {aberto && itens.map((t, i) => <Muted key={i} style={{ marginTop: 4 }}>{t}</Muted>)}
-    </div>
-  )
-}
+const pct = (x) => (x < 0.01 ? '<1' : Math.round(x * 100))
 
 // Os 3 primeiros picks (com a promessa calibrada contra a escolha típica de um profissional),
 // os 3 primeiros bans (chance de o adversário escolher x ganho que daria a ele) e o plano piKL.
@@ -36,40 +57,59 @@ export const Advisor = ({ dados, carregando, onUsar, desabilitado }) => {
   const ban = dados.goal === 'ban'
   const top = dados.top3 || [dados.suggestion]
   const plano = dados.plan
+  const img = (nome) => {
+    const alias = aliasDe(nome)
+    return alias ? { backgroundImage: `url(https://ddragon.leagueoflegends.com/cdn/${process.env.REACT_APP_LAST_PATCH}/img/champion/${alias}.png)` } : undefined
+  }
 
   return (
     <Panel>
       <PanelTitle>{ban ? 'Top 3 bans' : 'Top 3 picks'}</PanelTitle>
+      <Muted style={{ marginBottom: 8 }}>
+        {ban
+          ? 'Ranked by how likely the opponent is to pick it next times how much it would help them.'
+          : 'Points of win chance gained compared with what a pro team would typically pick here.'}
+      </Muted>
       {top.map((s, i) => (
-        <div key={`${s.champion}-${s.role}`} style={{ marginBottom: 8 }}>
-          <Row>
-            <span style={{ fontSize: i === 0 ? 16 : 14 }}>
-              {i + 1}. <b>{s.champion}</b>{' '}
-              {ROLE_LABELS[s.role] && <Muted as="span">({ban ? 'their ' : ''}{ROLE_LABELS[s.role]}{s.player ? `, ${s.player}` : ''})</Muted>}
-              {s.uncertain && <Tag tone="warn">jungle: uncertain</Tag>}
+        <Cartao key={`${s.champion}-${s.role}`} destaque={i === 0}>
+          <Icone style={img(s.champion)} />
+          <div>
+            <div>
+              <b style={{ fontSize: 15 }}>{i + 1}. {s.champion}</b>{' '}
+              {ROLE_LABELS[s.role] && <Muted as="span">{ban ? 'their ' : ''}{ROLE_LABELS[s.role]}{s.player ? ` · ${s.player}` : ''}</Muted>}
+            </div>
+            {ban ? (
+              <>
+                <div>
+                  <Destaque>{pct(s.pick_probability)}%</Destaque> <Muted as="span">chance they pick it next</Muted>
+                </div>
+                <Muted>
+                  Worth {pts(s.threat_pp)} points to them if they get it · banning it takes about {pts(s.avoided_pp)} from them on average
+                </Muted>
+              </>
+            ) : (
+              <>
+                <div>
+                  <Destaque v={s.promise_pp}>{pts(s.promise_pp)} points</Destaque> <Muted as="span">vs. the typical pro pick</Muted>
+                </div>
+                <Muted>
+                  Draft gain {pts(s.gain_pp)} (champion {pts(s.champion_pp)}, counters {pts(s.counters_pp)})
+                  {s.player_games !== null && s.player_games !== undefined ? ` · ${s.player ? `${s.player}: ` : ''}${s.player_games} pro games on it` : ''}
+                  {s.pro_probability !== undefined ? ` · pros pick it here ${pct(s.pro_probability)}% of the time` : ''}
+                </Muted>
+              </>
+            )}
+            <div>
               {s.pick_first && <Tag tone="blue">pick first</Tag>}
-            </span>
-            <SmallButton primary={i === 0} disabled={desabilitado} onClick={() => onUsar(s)}>Use</SmallButton>
-          </Row>
-          {ban ? (
-            <Muted>
-              Chance they pick it next: {Math.round(s.pick_probability * 100)}% · it would give them {pp(s.threat_pp)} ·
-              expected win chance taken from them {pp(s.avoided_pp)}
-            </Muted>
-          ) : (
-            <>
-              <div>
-                Promise {pp(s.promise_pp)} <Muted as="span">vs. the typical pro pick here</Muted>
-                <Muted as="span"> · draft gain {pp(s.gain_pp)} (champion {pp(s.champion_pp)}, counters {pp(s.counters_pp)})</Muted>
-              </div>
-              <Muted>
-                {s.player_games !== null && s.player_games !== undefined ? `${s.player ? `${s.player}: ` : ''}${s.player_games} pro games on it in this role · ` : ''}
-                {s.pro_probability !== undefined ? `pros pick it here ${s.pro_probability < 0.01 ? '<1' : Math.round(s.pro_probability * 100)}% of the time` : ''}
-              </Muted>
-              <Alvos alvos={s.counter_targets} /> <Faixa s={s} />
-            </>
-          )}
-        </div>
+              {s.uncertain && <Tag tone="warn">jungle: uncertain</Tag>}
+              {!ban && <Alvos alvos={s.counter_targets} />}
+              {!ban && <Faixa s={s} />}
+            </div>
+          </div>
+          <SmallButton primary={i === 0} disabled={desabilitado} onClick={() => onUsar(s)} style={{ padding: '6px 14px', fontWeight: 'bold' }}>
+            {ban ? 'Ban' : 'Pick'}
+          </SmallButton>
+        </Cartao>
       ))}
 
       {!ban && dados.typical_pick && (
@@ -80,20 +120,23 @@ export const Advisor = ({ dados, carregando, onUsar, desabilitado }) => {
         <div style={{ marginTop: 8 }}>
           <b>Draft plan</b>{' '}
           <Muted as="span">
-            next: {plano.next.champion} ({ROLE_LABELS[plano.next.role] || plano.next.role}) · expected {pp(plano.expected_pp)}
-            {' '}(model promise {pp(plano.promised_pp)}) over a typical pro continuation
+            next: {plano.next.champion} ({ROLE_LABELS[plano.next.role] || plano.next.role}) · expected {pts(plano.expected_pp)} points
+            {' '}(the model alone says {pts(plano.promised_pp)}) over a typical pro continuation
           </Muted>
-          <div>{plano.picks.map((p) => <Tag key={p.role} tone={p.next ? 'blue' : undefined}>{ROLE_LABELS[p.role]}: {p.champion}</Tag>)}</div>
+          <div>{plano.picks.map((p) => <Tag key={p.role} tone={p.next ? 'warn' : undefined}>{ROLE_LABELS[p.role]}: {p.champion}</Tag>)}</div>
         </div>
       )}
       {!ban && plano && plano.method !== 'piKL' && plano.picks && plano.picks.length > 1 && (
         <div style={{ marginTop: 8 }}>
-          <b>Composition idea</b> <Muted as="span">({pp(plano.gain_pp)} if they picked nothing else)</Muted>
+          <b>Composition idea</b> <Muted as="span">({pts(plano.gain_pp)} points if they picked nothing else)</Muted>
           <div>{plano.picks.map((p) => <Tag key={p.role}>{ROLE_LABELS[p.role]}: {p.champion}</Tag>)}</div>
         </div>
       )}
-      <Muted style={{ marginTop: 6 }}>{dados.note}</Muted>
-      <Evidencia textos={dados.validation} />
+      <Details>
+        <summary>How to read this, and how reliable it is</summary>
+        <Muted style={{ marginTop: 4 }}>{dados.note}</Muted>
+        {Object.values(dados.validation || {}).map((t, i) => <Muted key={i} style={{ marginTop: 4 }}>{t}</Muted>)}
+      </Details>
     </Panel>
   )
 }

@@ -38,10 +38,10 @@ export const CardRedSide = ({ numero, invocador, ativo, children, ...props }) =>
       <Box mr={10} display="flex" flexDirection="column" justifyContent="center" alignItems="flex-end" flex={1}>
         {ativo && (
           <Text mb={3} color="white" fontSize={12}>
-            Escolhendo...
+            Picking…
           </Text>
         )}
-        <Text fontWeight={2} color="white" fontSize={22}>
+        <Text fontWeight={2} color="white" fontSize={16}>
           {invocador.campeao && !ativo ? invocador.campeao.name : `Summoner ${numero}`}
         </Text>
         {!!invocador.rota && (
@@ -51,7 +51,7 @@ export const CardRedSide = ({ numero, invocador, ativo, children, ...props }) =>
         )}
         {children}
       </Box>
-      <Image height={60} width={60} borderRadius={30} img={invocador.campeao ? campeaoImg : icon}></Image>
+      <Image height={52} width={52} borderRadius={26} img={invocador.campeao ? campeaoImg : icon}></Image>
     </Card>
   )
 }

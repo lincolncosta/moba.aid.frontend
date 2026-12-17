@@ -17,6 +17,7 @@ export const PicksBans = ({
   multiSelect = false,
   selectedChampions = [],
   onToggleCampeao,
+  preencher = false,
   ...props
 }) => {
 
@@ -58,13 +59,19 @@ export const PicksBans = ({
   }
 
   return (
-    <Box {...props}>
+    <Box {...props} style={preencher ? { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 } : undefined}>
       <Box
         display="flex"
         flexWrap="wrap"
         flex={1}
         justifyContent="center"
-        style={{ height: 465, maxHeight: 465, overflowY: 'scroll', backgroundColor: 'rgba(0, 0, 0, 0.7)' }}
+        style={{
+          // `preencher`: ocupa a altura que sobrar na tela (só a lista rola, não a página)
+          ...(preencher ? { minHeight: 0, alignContent: 'flex-start' } : { height: 465, maxHeight: 465 }),
+          overflowY: 'auto',
+          backgroundColor: 'rgba(0, 0, 0, 0.7)',
+          borderRadius: 8,
+        }}
       >
         {campeoesOrdenados.map((campeao) => {
           if (campeao.id === -1) return null

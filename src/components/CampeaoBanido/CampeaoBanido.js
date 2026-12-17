@@ -41,8 +41,56 @@ const BanImage = styled(Box)`
   width: 20px;
 `
 
-export const CampeaoBanido = ({ campeao, ativo, color, ...props }) => {
+// Versão compacta para o topo da coluna de cada time: ícone pequeno, em tons de cinza
+// e riscado quando preenchido; contorno dourado na vez daquele ban.
+const Compacto = styled.div`
+  position: relative;
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  background-color: rgba(0, 0, 0, 0.55);
+  background-size: cover;
+  background-position: center;
+  border: 1px ${(props) => (props.preenchido ? 'solid' : 'dashed')} rgba(255, 255, 255, 0.35);
+  filter: ${(props) => (props.preenchido ? 'grayscale(0.7)' : 'none')};
+
+  ${(props) =>
+    props.preenchido &&
+    css`
+      &:after {
+        content: '';
+        position: absolute;
+        left: -2px;
+        right: -2px;
+        top: 50%;
+        height: 2px;
+        background: rgba(255, 90, 90, 0.95);
+        transform: rotate(-45deg);
+      }
+    `}
+
+  ${(props) =>
+    props.ativo &&
+    css`
+      border: 2px solid #ffe14d;
+      box-shadow: 0 0 8px rgba(255, 225, 77, 0.8);
+    `}
+`
+
+export const CampeaoBanido = ({ campeao, ativo, color, compacto, ...props }) => {
   const img = `https://ddragon.leagueoflegends.com/cdn/${process.env.REACT_APP_LAST_PATCH}/img/champion/${campeao?.alias}.png`
+
+  if (compacto) {
+    return (
+      <Compacto
+        ativo={ativo}
+        preenchido={!!campeao}
+        title={campeao ? `Banned: ${campeao.name}` : ativo ? 'Banning now' : 'Ban slot'}
+        style={campeao ? { backgroundImage: `url(${img})` } : undefined}
+      />
+    )
+  }
 
   return (
     <CampeaoStyled {...props}>

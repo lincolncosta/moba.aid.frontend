@@ -66,3 +66,49 @@ export const ROLE_LABELS = { top: 'Top', jng: 'Jungle', mid: 'Mid', bot: 'Bot', 
 export const ROLES = ['top', 'jng', 'mid', 'bot', 'sup']
 
 export const pp = (v) => `${v > 0 ? '+' : ''}${(v || 0).toFixed(1)} pp`
+
+// Cores dos lados e utilitários comuns aos painéis.
+export const COR = { blue: '#4aa8ff', red: '#ff7a4d', gold: '#ffe14d' }
+
+// Pontos de chance de vitória, com sinal e sem a unidade ("+2.0").
+export const pts = (v) => `${v > 0 ? '+' : ''}${(v || 0).toFixed(1)}`
+
+export const SectionTitle = styled.div`
+  font-weight: bold;
+  margin-top: 12px;
+  margin-bottom: 2px;
+`
+
+// Abas do painel lateral do draft.
+export const Tabs = styled.div`
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid rgba(255, 225, 77, 0.35);
+`
+
+export const Tab = styled.button`
+  cursor: pointer;
+  background: ${({ ativo }) => (ativo ? 'rgba(255, 225, 77, 0.14)' : 'transparent')};
+  color: ${({ ativo }) => (ativo ? '#ffe14d' : 'rgba(255,255,255,0.75)')};
+  border: none;
+  border-bottom: 2px solid ${({ ativo }) => (ativo ? '#ffe14d' : 'transparent')};
+  border-radius: 6px 6px 0 0;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: bold;
+  &:hover { color: white; }
+  &:focus-visible { outline: 2px solid #ffe14d; outline-offset: -2px; }
+`
+
+// Bloco recolhível para o que é detalhe (fase de rotas, perfil da composição, notas).
+export const Details = styled.details`
+  margin-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: 6px;
+  & > summary {
+    cursor: pointer;
+    font-weight: bold;
+    list-style-position: inside;
+  }
+  & > summary:hover { color: #ffe14d; }
+`

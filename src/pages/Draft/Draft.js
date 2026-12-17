@@ -12,12 +12,12 @@ import { PicksBans } from 'components/PicksBans'
 import { CardBlueSide } from 'components/CardBlueSide'
 import { CardRedSide } from 'components/CardRedSide'
 import { CampeaoBanido } from 'components/CampeaoBanido'
-import { Campeao } from 'components/Campeao'
 import { Analysis } from 'components/Analysis'
 import { Advisor } from 'components/Advisor'
 import { Scout } from 'components/Scout'
 import { DraftTimeline } from 'components/DraftTimeline'
-import { Panel, Muted, SmallButton, pp } from 'components/Panel'
+import { Panel, PanelTitle, Muted, SmallButton, Tabs, Tab, pp } from 'components/Panel'
+import { WinBar } from 'components/WinBar'
 import campeoesDataset from 'database/champions.json'
 
 // Full 20-step draft: Ban Phase 1 (6) → Pick Phase 1 (6) → Ban Phase 2 (4) → Pick Phase 2 (4)
@@ -74,6 +74,105 @@ const RoleSelect = styled.select`
   padding: 4px 8px;
   font-size: 14px;
   cursor: pointer;
+`
+
+// ─── Layout ──────────────────────────────────────────────────────────────────
+// Em telas largas o draft inteiro cabe em uma tela: a página não rola, só a lista de
+// campeões e o painel lateral rolam por dentro. Em telas estreitas vira uma coluna.
+const Pagina = styled.div`
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100vh;
+  padding: 10px 16px 12px;
+  overflow: hidden;
+
+  @media (max-width: 1150px), (max-height: 600px) {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+`
+
+const Cabecalho = styled.div`
+  padding: 4px 0 10px;
+`
+
+const Grade = styled.div`
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) 220px minmax(380px, 460px);
+  column-gap: 16px;
+  flex: 1;
+  min-height: 0;
+
+  @media (max-width: 1400px) {
+    grid-template-columns: 190px minmax(0, 1fr) 190px 400px;
+    column-gap: 12px;
+  }
+
+  @media (max-width: 1150px), (max-height: 600px) {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 16px;
+  }
+`
+
+const ColunaTime = styled.div`
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  align-items: ${({ lado }) => (lado === 'red' ? 'flex-end' : 'flex-start')};
+
+  @media (max-width: 1150px), (max-height: 600px) {
+    order: 1;
+    overflow: visible;
+  }
+`
+
+const Centro = styled.div`
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
+  @media (max-width: 1150px), (max-height: 600px) {
+    order: 2;
+    grid-column: 1 / -1;
+    height: 560px;
+  }
+`
+
+const Lateral = styled.div`
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
+  @media (max-width: 1150px), (max-height: 600px) {
+    order: 3;
+    grid-column: 1 / -1;
+  }
+`
+
+const ConteudoLateral = styled.div`
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-top: 8px;
+`
+
+const LinhaBans = styled.div`
+  display: flex;
+  gap: 5px;
+  margin-bottom: 10px;
+`
+
+const FaixaFearless = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+  color: white;
+  font-size: 12px;
 `
 
 const mensagemDeErro = (err) =>
@@ -255,7 +354,7 @@ export const Draft = memo(() => {
   const [predicao, setPredicao]                       = useState(null) // { chave, ...resposta }
   const [sugestao, setSugestao]                       = useState(null)
   const [carregandoSugestao, setCarregandoSugestao]   = useState(false)
-  const [mostrarScout, setMostrarScout]               = useState(false)
+  const [aba, setAba]                                 = useState('sugestoes')
   const [erro, setErro]                               = useState(null)
   // Depois de voltar no tempo o adversário fica em pausa: o usuário escolhe por ele ou deixa o modelo jogar
   const [adversarioAutomatico, setAdversarioAutomatico] = useState(true)
@@ -452,22 +551,30 @@ export const Draft = memo(() => {
     </Box>
   )
 
-  return (
-    <Box display="flex" flex={1} p={15} flexDirection="column">
+  // Aba efetiva: sem sugestões depois do fim do draft, sem scouting sem time adversário
+  const temScout = !!lados[aiSide]?.team
+  const abaAtiva = (aba === 'sugestoes' && isDraftComplete) || (aba === 'scout' && !temScout) ? 'analise' : aba
 
-      {/* Phase / turn banner */}
-      <Box display="flex" justifyContent="center" alignItems="baseline" mb={5} flexDirection="column" style={{ textAlign: 'center' }}>
-        <Box display="flex" justifyContent="center" alignItems="baseline" width="100%">
-          <Text fontWeight={3} fontSize={24} color="textColor">
+  return (
+    <Pagina>
+
+      {/* Phase / turn banner + previsão sempre visível */}
+      <Cabecalho>
+        <Box display="flex" justifyContent="center" alignItems="center" mb={4} style={{ gap: 12 }}>
+          <Text fontWeight={3} fontSize={20} color="textColor">
             {getPhaseLabel(step)}
           </Text>
           {!isDraftComplete && (
-            <Text fontSize={16} color="textColor" style={{ marginLeft: 12, opacity: 0.7 }}>
-              {currentTeam === meuTime ? 'Your turn' : adversarioAutomatico ? 'Opponent thinking…' : 'Opponent paused: pick for them'}
+            <Text fontSize={14} color="textColor" style={{ opacity: 0.75 }}>
+              step {step + 1} of 20 · {currentTeam === meuTime ? 'your turn' : adversarioAutomatico ? 'opponent thinking…' : 'opponent paused: pick for them'}
             </Text>
           )}
+          {isDraftComplete && (
+            <Button height={30} onClick={() => history.push('/')}>New draft</Button>
+          )}
         </Box>
-      </Box>
+        <WinBar dados={predicaoAtual || predicao} meuLado={userSide} />
+      </Cabecalho>
 
       {avisoDeErro}
 
@@ -497,16 +604,21 @@ export const Draft = memo(() => {
         </Box>
       )}
 
-      <Box display="flex" flex={1}>
+      <Grade>
 
-        {/* ── Blue side picks ── */}
-        <Box display="flex" flex={1} justifyContent="flex-start">
-          <Box mt={18} flexDirection="column">
+        {/* ── Blue side: bans + picks ── */}
+        <ColunaTime lado="blue">
+          <Box flexDirection="column">
             <Box mb={5}>
               <Text fontWeight={3} fontSize={18} color="textColor">
                 Blue Side {meuTime === 'BLUE' ? '(Your team)' : '(Opponent)'}
               </Text>
             </Box>
+            <LinhaBans>
+              {blueBans.map((campeao, i) => (
+                <CampeaoBanido key={i} compacto ativo={currentBlueBanSlot === i} campeao={campeao} />
+              ))}
+            </LinhaBans>
             {bluePicks.map((invocador, i) => (
               <CardBlueSide
                 key={i}
@@ -531,11 +643,12 @@ export const Draft = memo(() => {
               </CardBlueSide>
             ))}
           </Box>
-        </Box>
+        </ColunaTime>
 
-        {/* ── Center: champion picker + ban rows ── */}
-        <Box display="flex" flex={2} px={15} flexDirection="column">
+        {/* ── Center: champion picker ── */}
+        <Centro>
           <PicksBans
+            preencher
             bloqueados={bloqueados}
             loading={loading}
             selecaoAtiva={!isDraftComplete && (!isAITurn || !adversarioAutomatico)}
@@ -544,41 +657,28 @@ export const Draft = memo(() => {
           />
 
           {fearlessChampions.length > 0 && (
-            <Box pt={5} display="flex" flexDirection="column" alignItems="center" style={{ borderTop: '1px solid #c9a227' }}>
-              <Text mb={5} fontWeight={3} fontSize={14} color="textColor">Fearless</Text>
-              <Box display="flex" flexWrap="wrap" justifyContent="center" width="100%">
-                {fearlessChampions.map((campeao) => (
-                  <Campeao key={campeao.id} m={5} nome={campeao.name} alias={campeao.alias} fontSizeNome={10} />
-                ))}
-              </Box>
-            </Box>
+            <FaixaFearless>
+              <span style={{ opacity: 0.75 }}>Fearless (unavailable):</span>
+              {fearlessChampions.map((campeao) => (
+                <CampeaoBanido key={campeao.id} compacto campeao={campeao} />
+              ))}
+            </FaixaFearless>
           )}
+        </Centro>
 
-          <Box pt={5} display="flex" flexDirection="column" alignItems="center" style={{ borderTop: '1px solid yellow' }}>
-            <Text mb={5} fontWeight={3} fontSize={14} color="textColor">Bans</Text>
-            <Box display="flex" justifyContent="space-between" width="100%">
-              <Box display="flex">
-                {blueBans.map((campeao, i) => (
-                  <CampeaoBanido key={i} ativo={currentBlueBanSlot === i} color="cyan" campeao={campeao} />
-                ))}
-              </Box>
-              <Box display="flex">
-                {redBans.map((campeao, i) => (
-                  <CampeaoBanido key={i} ativo={currentRedBanSlot === i} color="red" campeao={campeao} />
-                ))}
-              </Box>
-            </Box>
-          </Box>
-        </Box>
-
-        {/* ── Red side picks ── */}
-        <Box display="flex" flex={1} justifyContent="flex-end">
-          <Box mt={18} flexDirection="column">
+        {/* ── Red side: bans + picks ── */}
+        <ColunaTime lado="red">
+          <Box flexDirection="column">
             <Box mb={5} display="flex" justifyContent="flex-end">
               <Text fontWeight={3} fontSize={18} color="textColor">
                 Red Side {meuTime === 'RED' ? '(Your team)' : '(Opponent)'}
               </Text>
             </Box>
+            <LinhaBans style={{ justifyContent: 'flex-end' }}>
+              {redBans.map((campeao, i) => (
+                <CampeaoBanido key={i} compacto ativo={currentRedBanSlot === i} campeao={campeao} />
+              ))}
+            </LinhaBans>
             {redPicks.map((invocador, i) => (
               <CardRedSide
                 key={i}
@@ -603,46 +703,59 @@ export const Draft = memo(() => {
               </CardRedSide>
             ))}
           </Box>
-        </Box>
+        </ColunaTime>
 
-      </Box>
-
-      {/* ── Sugestões, análise e preparação ── */}
-      <Box display="flex" mt={5} style={{ gap: 12, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-        <Box style={{ flex: 1, minWidth: 320, display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {!isDraftComplete && !isAITurn && (
-            <Advisor dados={sugestao} carregando={carregandoSugestao} onUsar={usarSugestao} desabilitado={loading} />
-          )}
-          {lados[aiSide]?.team && (
-            <>
-              <Box>
-                <SmallButton onClick={() => setMostrarScout(v => !v)}>
-                  {mostrarScout ? 'Hide opponent scouting' : 'Show opponent scouting'}
-                </SmallButton>
+        {/* ── Painel lateral: sugestões, análise e preparação em abas ── */}
+        <Lateral>
+          <Tabs role="tablist">
+            {!isDraftComplete && (
+              <Tab role="tab" ativo={abaAtiva === 'sugestoes'} onClick={() => setAba('sugestoes')}>Suggestions</Tab>
+            )}
+            <Tab role="tab" ativo={abaAtiva === 'analise'} onClick={() => setAba('analise')}>
+              {isDraftComplete ? 'Prediction' : 'Analysis'}
+            </Tab>
+            {temScout && (
+              <Tab role="tab" ativo={abaAtiva === 'scout'} onClick={() => setAba('scout')}>Opponent scouting</Tab>
+            )}
+          </Tabs>
+          <ConteudoLateral>
+            {/* Comparação "what if" fica visível em qualquer aba enquanto as linhas divergem */}
+            {linhasDivergem && (
+              <Box mb={8}>
+                <ComparacaoDeLinhas
+                  salva={{ acoes: referencia.acoes, pBlue: previsoes[chaveDoEstado(referencia.acoes, referencia.userRoles)] }}
+                  atual={{ acoes, pBlue: previsoes[chave] }}
+                  divergencia={divergencia}
+                  meuTime={meuTime}
+                  onTrocar={trocarLinha}
+                />
               </Box>
-              {mostrarScout && (
-                <Scout team={lados[aiSide].team} opponent={lados[userSide]?.team} players={lados[aiSide].players} />
-              )}
-            </>
-          )}
-          {isDraftComplete && (
-            <Box><Button onClick={() => history.push('/')}>New draft</Button></Box>
-          )}
-        </Box>
-        <Box style={{ flex: 1, minWidth: 320, display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {linhasDivergem && (
-            <ComparacaoDeLinhas
-              salva={{ acoes: referencia.acoes, pBlue: previsoes[chaveDoEstado(referencia.acoes, referencia.userRoles)] }}
-              atual={{ acoes, pBlue: previsoes[chave] }}
-              divergencia={divergencia}
-              meuTime={meuTime}
-              onTrocar={trocarLinha}
-            />
-          )}
-          <Analysis dados={predicaoAtual || predicao} final={isDraftComplete} />
-        </Box>
-      </Box>
+            )}
+            {abaAtiva === 'sugestoes' && (
+              isAITurn ? (
+                <Panel>
+                  <PanelTitle>Suggestions</PanelTitle>
+                  <Muted>
+                    {adversarioAutomatico
+                      ? 'The opponent is choosing. Suggestions come back on your turn.'
+                      : "Opponent's turn (paused). Choose their champion in the list; suggestions come back on your turn."}
+                  </Muted>
+                </Panel>
+              ) : (
+                <Advisor dados={sugestao} carregando={carregandoSugestao} onUsar={usarSugestao} desabilitado={loading} />
+              )
+            )}
+            {abaAtiva === 'analise' && (
+              <Analysis dados={predicaoAtual || predicao} final={isDraftComplete} meuLado={userSide} />
+            )}
+            {abaAtiva === 'scout' && (
+              <Scout team={lados[aiSide].team} opponent={lados[userSide]?.team} players={lados[aiSide].players} />
+            )}
+          </ConteudoLateral>
+        </Lateral>
 
-    </Box>
+      </Grade>
+
+    </Pagina>
   )
 })

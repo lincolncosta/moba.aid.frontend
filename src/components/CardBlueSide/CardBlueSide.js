@@ -35,15 +35,15 @@ export const CardBlueSide = ({ numero, invocador, ativo, children, ...props }) =
 
   return (
     <Card py={10} pr={10} ativo={ativo} {...props}>
-      <Image mr={10} height={60} width={60} borderRadius={30} img={invocador.campeao ? campeaoImg : icon}></Image>
+      <Image mr={10} height={52} width={52} borderRadius={26} img={invocador.campeao ? campeaoImg : icon}></Image>
 
       <Box display="flex" flexDirection="column" justifyContent="center" flex={1}>
         {ativo && (
           <Text mb={3} color="white" fontSize={12}>
-            Escolhendo...
+            Picking…
           </Text>
         )}
-        <Text fontWeight={2} color="white" fontSize={18}>
+        <Text fontWeight={2} color="white" fontSize={16}>
           {invocador.campeao && !ativo ? invocador.campeao.name : `Summoner ${numero}`}
         </Text>
         {invocador.rota && (
