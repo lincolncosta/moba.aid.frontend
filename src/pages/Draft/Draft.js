@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useReducer, useState } from 'react'
+import React, { memo, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { useHistory } from 'react-router-dom'
 import styled from 'styled-components'
 
@@ -16,7 +16,8 @@ import { Campeao } from 'components/Campeao'
 import { Analysis } from 'components/Analysis'
 import { Advisor } from 'components/Advisor'
 import { Scout } from 'components/Scout'
-import { SmallButton } from 'components/Panel'
+import { DraftTimeline } from 'components/DraftTimeline'
+import { Panel, Muted, SmallButton, pp } from 'components/Panel'
 import campeoesDataset from 'database/champions.json'
 
 // Full 20-step draft: Ban Phase 1 (6) → Pick Phase 1 (6) → Ban Phase 2 (4) → Pick Phase 2 (4)
@@ -86,37 +87,153 @@ function getPhaseLabel(step) {
   return 'Draft Complete'
 }
 
+// Rótulo curto de uma ação: "Blue ban 2", "Red pick 3" (picks numerados por lado)
+function rotuloDaAcao(i) {
+  const { phase, team } = DRAFT_SEQUENCE[i]
+  const k = DRAFT_SEQUENCE.slice(0, i + 1).filter(p => p.phase === phase && p.team === team).length
+  return `${team === 'BLUE' ? 'Blue' : 'Red'} ${phase} ${k}`
+}
+
+// Compara a linha atual com a linha salva (antes de voltar no tempo), do ponto de vista do usuário
+const ComparacaoDeLinhas = ({ salva, atual, divergencia, meuTime, onTrocar }) => {
+  const minha = (pBlue) => (pBlue == null ? null : meuTime === 'BLUE' ? pBlue : 1 - pBlue)
+  const pSalva = minha(salva.pBlue)
+  const pAtual = minha(atual.pBlue)
+  const pct = (p) => (p == null ? '…' : `${Math.round(p * 1000) / 10}%`)
+  const delta = pSalva != null && pAtual != null ? (pAtual - pSalva) * 100 : null
+  const antes = divergencia >= 0 ? salva.acoes[divergencia]?.champion : null
+  const depois = divergencia >= 0 ? atual.acoes[divergencia]?.champion : null
+
+  return (
+    <Panel>
+      <div style={{ fontWeight: 'bold', fontSize: 15, marginBottom: 6, color: '#ffe14d' }}>What if: this line vs. the previous one</div>
+      {antes && depois && (
+        <Muted style={{ marginBottom: 6 }}>
+          Changed at {rotuloDaAcao(divergencia)}: {antes.name} → {depois.name}
+        </Muted>
+      )}
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+        <span>Previous line ({salva.acoes.length}/20 actions)</span>
+        <b>{pct(pSalva)}</b>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+        <span>This line ({atual.acoes.length}/20 actions)</span>
+        <b>{pct(pAtual)}</b>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 4 }}>
+        <span>Change in your win chance</span>
+        <b style={{ color: delta == null ? 'white' : delta >= 0 ? '#6fdc6f' : '#ff7a4d' }}>{delta == null ? '…' : pp(delta)}</b>
+      </div>
+      {salva.acoes.length !== atual.acoes.length && (
+        <Muted style={{ marginTop: 4 }}>The lines are at different points of the draft, so the numbers are not fully comparable yet.</Muted>
+      )}
+      <div style={{ marginTop: 8 }}>
+        <SmallButton onClick={onTrocar}>Switch to the previous line</SmallButton>
+      </div>
+    </Panel>
+  )
+}
+
 // ─── Reducer ─────────────────────────────────────────────────────────────────
-// All draft mutations are atomic: champion recorded + step advanced in one dispatch.
+// O draft é a lista de ações feitas, em ordem ({ champion, rota }); bans e picks de cada lado
+// são derivados dela. Isso permite desfazer, voltar para qualquer momento e comparar linhas
+// ("e se eu tivesse pickado X em vez de Y?"). Cada linha guardada é { acoes, userRoles }.
+//
+// refazer:    a linha de onde o usuário voltou; enquanto a atual for um prefixo dela, dá para refazer.
+// referencia: a linha usada na comparação. Fica fixa ao desfazer e ao explorar; só muda ao
+//             trocar de linha (a atual vira a referência e vice-versa).
 
 const initialState = {
-  step: 0,
-  blueBans:  [null, null, null, null, null],
-  redBans:   [null, null, null, null, null],
-  bluePicks: [null, null, null, null, null],
-  redPicks:  [null, null, null, null, null],
-  agTeam: {}, // opponent picks as { role: championName } (kept for reference)
+  acoes: [],
+  userRoles: [null, null, null, null, null], // rota de cada pick do usuário (editável)
+  refazer: null,
+  referencia: null,
+}
+
+const chaveDoEstado = (acoes, userRoles) =>
+  acoes.map(a => a.champion.id).join(',') + '|' + userRoles.join(',')
+
+const mesmoCampeao = (a, b) => a?.champion?.id === b?.champion?.id
+const ehPrefixo = (curta, longa) =>
+  curta.length <= longa.length && curta.every((a, i) => mesmoCampeao(a, longa[i]))
+
+// Picks do usuário feitos nas primeiras n ações
+const picksDoUsuarioAte = (n, meuTime) =>
+  DRAFT_SEQUENCE.slice(0, n).filter(p => p.phase === 'pick' && p.team === meuTime).length
+
+const cortarRoles = (roles, n, meuTime) => {
+  const k = picksDoUsuarioAte(n, meuTime)
+  return roles.map((r, i) => (i < k ? r : null))
+}
+
+function montarDraft(acoes, meuTime) {
+  const d = {
+    step: acoes.length,
+    blueBans:  [null, null, null, null, null],
+    redBans:   [null, null, null, null, null],
+    bluePicks: [null, null, null, null, null],
+    redPicks:  [null, null, null, null, null],
+  }
+  acoes.forEach((a, i) => {
+    const { phase, team } = DRAFT_SEQUENCE[i]
+    const isBlue = team === 'BLUE'
+    if (phase === 'ban') {
+      const slot = (isBlue ? BLUE_BAN_STEPS : RED_BAN_STEPS).indexOf(i)
+      d[isBlue ? 'blueBans' : 'redBans'][slot] = a.champion
+    } else {
+      const slot = (isBlue ? BLUE_PICK_STEPS : RED_PICK_STEPS).indexOf(i)
+      // Rota do adversário vem da jogada; a do usuário fica em userRoles
+      d[isBlue ? 'bluePicks' : 'redPicks'][slot] = { campeao: a.champion, rota: team !== meuTime ? a.rota : null }
+    }
+  })
+  return d
 }
 
 function draftReducer(state, action) {
   switch (action.type) {
-    case 'BAN': {
-      const bans = action.isBlue ? [...state.blueBans] : [...state.redBans]
-      bans[action.slot] = action.champion
-      return action.isBlue
-        ? { ...state, blueBans: bans, step: state.step + 1 }
-        : { ...state, redBans:  bans, step: state.step + 1 }
+    case 'ACAO': {
+      if (state.acoes.length >= 20) return state
+      const acoes = [...state.acoes, { champion: action.champion, rota: action.rota || null }]
+      let userRoles = state.userRoles
+      if (action.userSlot != null && action.rota) {
+        userRoles = [...userRoles]
+        userRoles[action.userSlot] = action.rota.value
+      }
+      return { ...state, acoes, userRoles }
     }
-    case 'PICK': {
-      const pick = { campeao: action.champion, rota: action.rota }
-      const agTeam = action.isAI && action.rota
-        ? { ...state.agTeam, [action.rota.value]: action.champion.name }
-        : state.agTeam
-      const picks = action.isBlue ? [...state.bluePicks] : [...state.redPicks]
-      picks[action.slot] = pick
-      return action.isBlue
-        ? { ...state, bluePicks: picks, agTeam, step: state.step + 1 }
-        : { ...state, redPicks:  picks, agTeam, step: state.step + 1 }
+    case 'SET_ROLE': {
+      const userRoles = [...state.userRoles]
+      userRoles[action.slot] = action.role
+      return { ...state, userRoles }
+    }
+    case 'IR_PARA': {
+      const { n, meuTime } = action
+      if (n === state.acoes.length) return state
+      if (n > state.acoes.length) {
+        // Avançar só é possível pela linha de onde se voltou
+        const r = state.refazer
+        if (!r || !ehPrefixo(state.acoes, r.acoes) || n > r.acoes.length) return state
+        return { ...state, acoes: r.acoes.slice(0, n), userRoles: cortarRoles(r.userRoles, n, meuTime) }
+      }
+      // Voltar: guarda a linha atual para refazer, a menos que ela já esteja contida na guardada
+      const atual = { acoes: state.acoes, userRoles: state.userRoles }
+      const refazer = state.refazer && ehPrefixo(state.acoes, state.refazer.acoes) ? state.refazer : atual
+      return {
+        ...state,
+        acoes: state.acoes.slice(0, n),
+        userRoles: cortarRoles(state.userRoles, n, meuTime),
+        refazer,
+        referencia: state.referencia || atual,
+      }
+    }
+    case 'TROCAR_LINHA': {
+      // Vai para a referência; a linha atual (completa, com o que ainda dá para refazer) vira a referência
+      const ref = state.referencia
+      if (!ref) return state
+      const atual = state.refazer && ehPrefixo(state.acoes, state.refazer.acoes)
+        ? state.refazer
+        : { acoes: state.acoes, userRoles: state.userRoles }
+      return { ...state, acoes: ref.acoes, userRoles: ref.userRoles, refazer: null, referencia: atual }
     }
     default: return state
   }
@@ -132,17 +249,27 @@ export const Draft = memo(() => {
   // Times e jogadores escolhidos na etapa anterior ({ blue: {team, players}, red: {...} })
   const lados = history.location.state?.lados || { blue: { team: null, players: {} }, red: { team: null, players: {} } }
 
-  const [draft, dispatch]                             = useReducer(draftReducer, initialState)
+  const [estado, dispatch]                            = useReducer(draftReducer, initialState)
   const [loading, setLoading]                         = useState(false)
   const [solicitacaoPendente, setSolicitacaoPendente] = useState(false)
-  const [userRoles, setUserRoles]                     = useState([null, null, null, null, null])
-  const [predicao, setPredicao]                       = useState(null)
+  const [predicao, setPredicao]                       = useState(null) // { chave, ...resposta }
   const [sugestao, setSugestao]                       = useState(null)
   const [carregandoSugestao, setCarregandoSugestao]   = useState(false)
   const [mostrarScout, setMostrarScout]               = useState(false)
   const [erro, setErro]                               = useState(null)
+  // Depois de voltar no tempo o adversário fica em pausa: o usuário escolhe por ele ou deixa o modelo jogar
+  const [adversarioAutomatico, setAdversarioAutomatico] = useState(true)
+  // Muda a cada viagem no tempo; descarta respostas do adversário pedidas antes dela
+  const geracao = useRef(0)
 
+  const { acoes, userRoles, refazer: linhaRefazer, referencia } = estado
+  const draft = useMemo(() => montarDraft(acoes, meuTime), [acoes, meuTime])
   const { step, blueBans, redBans, bluePicks, redPicks } = draft
+  // Identifica o estado completo (campeões + rotas do usuário) para casar a previsão com ele
+  const chave = useMemo(() => chaveDoEstado(acoes, userRoles), [acoes, userRoles])
+  // Previsão (p_blue) de cada estado já analisado, para comparar linhas
+  const [previsoes, setPrevisoes] = useState({})
+  const predicaoAtual = predicao && predicao.chave === chave ? predicao : null
 
   const isDraftComplete  = step >= 20
   const currentPhase     = isDraftComplete ? null : DRAFT_SEQUENCE[step].phase
@@ -190,31 +317,71 @@ export const Draft = memo(() => {
     const { phase, team } = DRAFT_SEQUENCE[step]
     const isBlue = team === 'BLUE'
     const isAI   = team !== meuTime
-
-    if (phase === 'ban') {
-      dispatch({
-        type: 'BAN', champion, isBlue,
-        slot: isBlue ? BLUE_BAN_STEPS.indexOf(step) : RED_BAN_STEPS.indexOf(step),
-      })
-    } else {
-      const slot = isBlue ? BLUE_PICK_STEPS.indexOf(step) : RED_PICK_STEPS.indexOf(step)
-      if (!isAI && rota) {
-        setUserRoles(prev => { const next = [...prev]; next[slot] = rota.value; return next })
-      }
-      dispatch({ type: 'PICK', champion, rota: isAI ? rota : null, isBlue, isAI, slot })
-    }
+    const userSlot = phase === 'pick' && !isAI
+      ? (isBlue ? BLUE_PICK_STEPS : RED_PICK_STEPS).indexOf(step)
+      : null
+    dispatch({ type: 'ACAO', champion, rota: phase === 'pick' ? rota : null, userSlot })
     setSugestao(null)
     setSolicitacaoPendente(false)
   }, [step, meuTime])
 
+  // ── Viagem no tempo: desfazer, refazer, voltar para um momento, trocar de linha ──
+  const pararAdversario = () => {
+    geracao.current += 1
+    setSolicitacaoPendente(false)
+    setLoading(false)
+    setErro(null)
+    setSugestao(null)
+  }
+
+  const irPara = useCallback((n) => {
+    if (n === step) return
+    pararAdversario()
+    if (n < step) setAdversarioAutomatico(false)
+    dispatch({ type: 'IR_PARA', n, meuTime })
+  }, [step, meuTime])
+
+  const contemAtual = (linha) => !!linha &&
+    linha.acoes.length >= acoes.length &&
+    acoes.every((a, i) => a.champion.id === linha.acoes[i].champion.id)
+  const podeRefazer = contemAtual(linhaRefazer) && linhaRefazer.acoes.length > acoes.length
+  // Primeira ação em que a linha atual difere da referência (-1 se uma contém a outra)
+  const divergencia = referencia
+    ? acoes.findIndex((a, i) => i < referencia.acoes.length && a.champion.id !== referencia.acoes[i].champion.id)
+    : -1
+  const linhasDivergem = divergencia >= 0
+
+  const desfazer = useCallback(() => { if (step > 0) irPara(step - 1) }, [step, irPara])
+  const refazer  = useCallback(() => { if (podeRefazer) irPara(step + 1) }, [podeRefazer, step, irPara])
+  const trocarLinha = () => {
+    pararAdversario()
+    dispatch({ type: 'TROCAR_LINHA' })
+  }
+
+  // Atalhos: Ctrl/Cmd+Z desfaz, Ctrl/Cmd+Shift+Z ou Ctrl+Y refaz
+  useEffect(() => {
+    const onKey = (e) => {
+      if (!(e.ctrlKey || e.metaKey)) return
+      const tag = e.target?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+      const k = e.key.toLowerCase()
+      if (k === 'z' && !e.shiftKey) { e.preventDefault(); desfazer() }
+      else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); refazer() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [desfazer, refazer])
+
   // ── Vez do adversário: jogada provável do time real (modelo do adversário) ──
   const chamarIA = useCallback(async () => {
     if (solicitacaoPendente || erro) return
+    const minhaGeracao = geracao.current
     setSolicitacaoPendente(true)
     setLoading(true)
     try {
       const { phase } = DRAFT_SEQUENCE[step]
       const jogada = await getJogadaAdversario({ side: aiSide, goal: phase, state: estadoApi() })
+      if (minhaGeracao !== geracao.current) return // o usuário voltou no tempo enquanto o modelo pensava
       const campeao = findChampion(jogada.champion)
       if (!campeao) {
         setErro(`The opponent chose "${jogada.champion}", which is missing from the local champion list.`)
@@ -224,19 +391,20 @@ export const Draft = memo(() => {
       const rota = jogada.role ? { value: jogada.role, label: ROLE_LABELS[jogada.role] || jogada.role } : null
       confirmarPasso(campeao, rota)
     } catch (err) {
+      if (minhaGeracao !== geracao.current) return
       setErro(`The opponent could not make its move: ${mensagemDeErro(err)}`)
       setSolicitacaoPendente(false)
     } finally {
-      setLoading(false)
+      if (minhaGeracao === geracao.current) setLoading(false)
     }
   }, [solicitacaoPendente, erro, step, aiSide, estadoApi, confirmarPasso])
 
   useEffect(() => {
-    if (!erro && !isDraftComplete && isAITurn && !solicitacaoPendente && !loading) {
+    if (adversarioAutomatico && !erro && !isDraftComplete && isAITurn && !solicitacaoPendente && !loading) {
       const t = setTimeout(chamarIA, 400)
       return () => clearTimeout(t)
     }
-  }, [step, erro, isDraftComplete, isAITurn, solicitacaoPendente, loading, chamarIA])
+  }, [step, erro, isDraftComplete, isAITurn, solicitacaoPendente, loading, chamarIA, adversarioAutomatico])
 
   // ── Vez do usuário: sugestão explicada (pick ou ban) ──
   useEffect(() => {
@@ -248,7 +416,7 @@ export const Draft = memo(() => {
       .catch((err) => { if (ativo) setSugestao(null); console.warn('suggest', mensagemDeErro(err)) })
       .finally(() => { if (ativo) setCarregandoSugestao(false) })
     return () => { ativo = false }
-  }, [step]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [acoes, isAITurn]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Análise ao vivo: previsão explicada a cada passo e a cada troca de rota ──
   useEffect(() => {
@@ -256,10 +424,13 @@ export const Draft = memo(() => {
     const st = estadoApi()
     let ativo = true
     getPredicao({ blue: st.blue, red: st.red })
-      .then((r) => { if (ativo) setPredicao(r) })
+      .then((r) => {
+        setPrevisoes(prev => ({ ...prev, [chave]: r.p_blue }))
+        if (ativo) setPredicao({ ...r, chave })
+      })
       .catch((err) => { if (ativo) setErro(`Could not analyse the draft: ${mensagemDeErro(err)}`) })
     return () => { ativo = false }
-  }, [step, userRoles]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [chave]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const usarSugestao = (s) => {
     const campeao = findChampion(s.champion)
@@ -292,13 +463,39 @@ export const Draft = memo(() => {
           </Text>
           {!isDraftComplete && (
             <Text fontSize={16} color="textColor" style={{ marginLeft: 12, opacity: 0.7 }}>
-              {currentTeam === meuTime ? 'Your turn' : 'Opponent thinking…'}
+              {currentTeam === meuTime ? 'Your turn' : adversarioAutomatico ? 'Opponent thinking…' : 'Opponent paused: pick for them'}
             </Text>
           )}
         </Box>
       </Box>
 
       {avisoDeErro}
+
+      <Box mb={5}>
+        <DraftTimeline
+          sequencia={DRAFT_SEQUENCE}
+          acoes={acoes}
+          fantasmas={podeRefazer ? linhaRefazer.acoes.slice(acoes.length) : []}
+          nomes={{ BLUE: 'Blue', RED: 'Red' }}
+          onIrPara={irPara}
+          onDesfazer={desfazer}
+          onRefazer={refazer}
+          podeRefazer={podeRefazer}
+        />
+      </Box>
+
+      {!isDraftComplete && isAITurn && !adversarioAutomatico && (
+        <Box mb={5}>
+          <Panel style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <span>
+              Opponent's turn. The opponent is paused because you went back: choose their champion below
+              to test a different line, or let the model decide.
+            </span>
+            <SmallButton onClick={chamarIA} disabled={loading || solicitacaoPendente}>Let the model choose this one</SmallButton>
+            <SmallButton primary onClick={() => setAdversarioAutomatico(true)}>Resume automatic opponent</SmallButton>
+          </Panel>
+        </Box>
+      )}
 
       <Box display="flex" flex={1}>
 
@@ -321,10 +518,7 @@ export const Draft = memo(() => {
                   <RoleSelect
                     style={{ marginTop: 6 }}
                     value={userRoles[i] || ''}
-                    onChange={(e) => {
-                      const role = e.target.value || null
-                      setUserRoles(prev => { const next = [...prev]; next[i] = role; return next })
-                    }}
+                    onChange={(e) => dispatch({ type: 'SET_ROLE', slot: i, role: e.target.value || null })}
                   >
                     <option value="">Role…</option>
                     {ROLE_OPTIONS.map(({ value, label }) => (
@@ -344,7 +538,7 @@ export const Draft = memo(() => {
           <PicksBans
             bloqueados={bloqueados}
             loading={loading}
-            selecaoAtiva={!isDraftComplete && !isAITurn}
+            selecaoAtiva={!isDraftComplete && (!isAITurn || !adversarioAutomatico)}
             onSelectCampeao={() => {}}
             onConfirm={(champion) => confirmarPasso(champion)}
           />
@@ -396,10 +590,7 @@ export const Draft = memo(() => {
                   <RoleSelect
                     style={{ marginTop: 6 }}
                     value={userRoles[i] || ''}
-                    onChange={(e) => {
-                      const role = e.target.value || null
-                      setUserRoles(prev => { const next = [...prev]; next[i] = role; return next })
-                    }}
+                    onChange={(e) => dispatch({ type: 'SET_ROLE', slot: i, role: e.target.value || null })}
                   >
                     <option value="">Role…</option>
                     {ROLE_OPTIONS.map(({ value, label }) => (
@@ -438,8 +629,17 @@ export const Draft = memo(() => {
             <Box><Button onClick={() => history.push('/')}>New draft</Button></Box>
           )}
         </Box>
-        <Box style={{ flex: 1, minWidth: 320 }}>
-          <Analysis dados={predicao} final={isDraftComplete} />
+        <Box style={{ flex: 1, minWidth: 320, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {linhasDivergem && (
+            <ComparacaoDeLinhas
+              salva={{ acoes: referencia.acoes, pBlue: previsoes[chaveDoEstado(referencia.acoes, referencia.userRoles)] }}
+              atual={{ acoes, pBlue: previsoes[chave] }}
+              divergencia={divergencia}
+              meuTime={meuTime}
+              onTrocar={trocarLinha}
+            />
+          )}
+          <Analysis dados={predicaoAtual || predicao} final={isDraftComplete} />
         </Box>
       </Box>
 
