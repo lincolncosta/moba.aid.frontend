@@ -24,6 +24,9 @@ export const Analysis = ({ dados, final, meuLado }) => {
       ...dados.players.map((p) => p.pp_blue), ...dados.draft_lanes.map((l) => l.pp_blue)].map((x) => Math.abs(x || 0))
   )
   const escalaOuro = Math.max(300, ...dados.lanes.lanes.map((l) => Math.abs(l.gold_diff_15 || 0)))
+  // PAR: só as rotas com os dois campeões e amostra suficiente (status vem da API)
+  const parRotas = (dados.par?.lanes || []).filter((l) => l.status !== 'unavailable')
+  const escalaPar = Math.max(300, ...parRotas.map((l) => Math.abs(l.margin15 || 0)))
   const refAzul = Math.round(reference.p_blue * 100)
   const azul = Math.round(dados.p_blue * 100)
   const confrontos = (lado) => dados.counters.filter((c) => c.favors === lado)
@@ -79,15 +82,37 @@ export const Analysis = ({ dados, final, meuLado }) => {
         </>
       )}
 
-      <Details>
-        <summary>Lane phase <Muted as="span" style={{ fontWeight: 'normal' }}>(gold lead at 15 min, not win chance)</Muted></summary>
+      <Details open={!!dados.par?.sentences?.length}>
+        <summary>Lane gold and PAR <Muted as="span" style={{ fontWeight: 'normal' }}>(gold, not win chance)</Muted></summary>
         <div style={{ marginTop: 6 }}>
           <VersusHeader blue={nome('blue')} red={nome('red')} unidade="gold" />
           {dados.lanes.lanes.map((l) => (
             <Versus key={l.role} rotulo={ROTA_CURTA[l.role]} esquerda={dados.draft_lanes.find((d) => d.role === l.role)?.blue}
               direita={dados.draft_lanes.find((d) => d.role === l.role)?.red} v={l.gold_diff_15} escala={escalaOuro} casas={0} />
           ))}
-          <Muted>Typical error per lane: ±{dados.lanes.lanes[0]?.typical_error} gold, so small leads mean an even lane.</Muted>
+          <Muted>Expected gold lead at 15 min. Typical error per lane: ±{dados.lanes.lanes[0]?.typical_error} gold, so small leads mean an even lane.</Muted>
+          {parRotas.length > 0 && (
+            <>
+              <SectionTitle>Past the bar for an even game (PAR)</SectionTitle>
+              <Muted>
+                PAR is the gold lead a champion needs in its lane for a 50% game with the rest of the map even.
+                Each row is the expected gold minus the gold the matchup needs at 15 min, on the side it favours.
+              </Muted>
+              <VersusHeader blue={nome('blue')} red={nome('red')} unidade="gold" />
+              {parRotas.map((l) => (
+                <Versus key={l.role} rotulo={ROTA_CURTA[l.role]} esquerda={l.blue} direita={l.red} v={l.margin15}
+                  escala={escalaPar} casas={0}>{l.status === 'exploratory' && <Tag>few games</Tag>}</Versus>
+              ))}
+              <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>
+                {dados.par.sentences.map((t) => <li key={t} style={{ marginBottom: 4 }}>{t}</li>)}
+              </ul>
+              {dados.par.plan.map((t) => <div key={t} style={{ marginTop: 4, fontWeight: 'bold' }}>{t}</div>)}
+              <Muted style={{ marginTop: 6 }}>
+                {dados.par.gold_note} Estimated from {dados.par.source.games_15.toLocaleString('en-US')} pro games
+                ({dados.par.source.years[0]}–{dados.par.source.years[dados.par.source.years.length - 1]}). Descriptive: it does not change the win prediction.
+              </Muted>
+            </>
+          )}
         </div>
       </Details>
 
