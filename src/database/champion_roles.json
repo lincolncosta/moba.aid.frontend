@@ -1,0 +1,601 @@
+{
+ "Aatrox": [
+  "top",
+  "jng"
+ ],
+ "Ahri": [
+  "mid"
+ ],
+ "Akali": [
+  "top",
+  "mid"
+ ],
+ "Akshan": [
+  "mid"
+ ],
+ "Alistar": [
+  "sup"
+ ],
+ "Ambessa": [
+  "top",
+  "jng"
+ ],
+ "Amumu": [
+  "jng",
+  "sup"
+ ],
+ "Anivia": [
+  "top",
+  "mid",
+  "sup"
+ ],
+ "Annie": [
+  "mid"
+ ],
+ "Aphelios": [
+  "bot"
+ ],
+ "Ashe": [
+  "bot"
+ ],
+ "Aurelion Sol": [
+  "mid"
+ ],
+ "Aurora": [
+  "top",
+  "mid"
+ ],
+ "Azir": [
+  "mid"
+ ],
+ "Bard": [
+  "sup"
+ ],
+ "Bel'Veth": [
+  "jng"
+ ],
+ "Blitzcrank": [
+  "sup"
+ ],
+ "Brand": [
+  "jng",
+  "mid",
+  "bot"
+ ],
+ "Braum": [
+  "sup"
+ ],
+ "Briar": [
+  "jng"
+ ],
+ "Caitlyn": [
+  "bot"
+ ],
+ "Camille": [
+  "top",
+  "sup"
+ ],
+ "Cassiopeia": [
+  "mid",
+  "bot"
+ ],
+ "Cho'Gath": [
+  "top",
+  "jng",
+  "mid"
+ ],
+ "Corki": [
+  "mid",
+  "bot"
+ ],
+ "Darius": [
+  "top",
+  "jng"
+ ],
+ "Diana": [
+  "jng",
+  "mid"
+ ],
+ "Dr. Mundo": [
+  "top",
+  "jng"
+ ],
+ "Draven": [
+  "bot"
+ ],
+ "Ekko": [
+  "mid"
+ ],
+ "Elise": [
+  "jng",
+  "sup"
+ ],
+ "Evelynn": [
+  "jng"
+ ],
+ "Ezreal": [
+  "bot"
+ ],
+ "Fiddlesticks": [
+  "jng",
+  "sup"
+ ],
+ "Fiora": [
+  "top"
+ ],
+ "Fizz": [
+  "mid"
+ ],
+ "Galio": [
+  "top",
+  "mid"
+ ],
+ "Gangplank": [
+  "top"
+ ],
+ "Garen": [
+  "top"
+ ],
+ "Gnar": [
+  "top"
+ ],
+ "Gragas": [
+  "top",
+  "sup"
+ ],
+ "Graves": [
+  "jng"
+ ],
+ "Gwen": [
+  "top",
+  "jng"
+ ],
+ "Hecarim": [
+  "jng"
+ ],
+ "Heimerdinger": [
+  "bot"
+ ],
+ "Hwei": [
+  "mid"
+ ],
+ "Illaoi": [
+  "top"
+ ],
+ "Irelia": [
+  "top",
+  "mid"
+ ],
+ "Ivern": [
+  "jng"
+ ],
+ "Janna": [
+  "sup"
+ ],
+ "Jarvan IV": [
+  "jng"
+ ],
+ "Jax": [
+  "top",
+  "jng"
+ ],
+ "Jayce": [
+  "top",
+  "jng",
+  "mid"
+ ],
+ "Jhin": [
+  "bot"
+ ],
+ "Jinx": [
+  "bot"
+ ],
+ "K'Sante": [
+  "top"
+ ],
+ "Kai'Sa": [
+  "bot"
+ ],
+ "Kalista": [
+  "bot"
+ ],
+ "Karma": [
+  "sup"
+ ],
+ "Karthus": [
+  "jng"
+ ],
+ "Kassadin": [
+  "mid"
+ ],
+ "Katarina": [
+  "mid"
+ ],
+ "Kayle": [
+  "top",
+  "mid"
+ ],
+ "Kayn": [
+  "top",
+  "jng"
+ ],
+ "Kennen": [
+  "top"
+ ],
+ "Kha'Zix": [
+  "jng"
+ ],
+ "Kindred": [
+  "jng"
+ ],
+ "Kled": [
+  "top"
+ ],
+ "Kog'Maw": [
+  "mid",
+  "bot"
+ ],
+ "LeBlanc": [
+  "mid"
+ ],
+ "Lee Sin": [
+  "jng"
+ ],
+ "Leona": [
+  "sup"
+ ],
+ "Lillia": [
+  "jng"
+ ],
+ "Lissandra": [
+  "mid"
+ ],
+ "Locke": [
+  "mid"
+ ],
+ "Lucian": [
+  "bot"
+ ],
+ "Lulu": [
+  "sup"
+ ],
+ "Lux": [
+  "mid",
+  "bot",
+  "sup"
+ ],
+ "Malphite": [
+  "top",
+  "jng"
+ ],
+ "Malzahar": [
+  "mid"
+ ],
+ "Maokai": [
+  "top",
+  "jng",
+  "sup"
+ ],
+ "Master Yi": [
+  "jng"
+ ],
+ "Mel": [
+  "mid",
+  "bot"
+ ],
+ "Milio": [
+  "sup"
+ ],
+ "Miss Fortune": [
+  "bot"
+ ],
+ "Mordekaiser": [
+  "top"
+ ],
+ "Morgana": [
+  "jng",
+  "mid",
+  "sup"
+ ],
+ "Naafiri": [
+  "jng"
+ ],
+ "Nami": [
+  "sup"
+ ],
+ "Nasus": [
+  "top",
+  "jng",
+  "mid"
+ ],
+ "Nautilus": [
+  "sup"
+ ],
+ "Neeko": [
+  "sup"
+ ],
+ "Nidalee": [
+  "top",
+  "jng"
+ ],
+ "Nilah": [
+  "bot"
+ ],
+ "Nocturne": [
+  "jng"
+ ],
+ "Nunu & Willump": [
+  "jng"
+ ],
+ "Olaf": [
+  "top",
+  "jng"
+ ],
+ "Orianna": [
+  "mid"
+ ],
+ "Ornn": [
+  "top"
+ ],
+ "Pantheon": [
+  "jng"
+ ],
+ "Poppy": [
+  "top",
+  "jng",
+  "sup"
+ ],
+ "Pyke": [
+  "sup"
+ ],
+ "Qiyana": [
+  "jng"
+ ],
+ "Quinn": [
+  "top"
+ ],
+ "Rakan": [
+  "sup"
+ ],
+ "Rammus": [
+  "jng"
+ ],
+ "Rek'Sai": [
+  "top",
+  "jng"
+ ],
+ "Rell": [
+  "sup"
+ ],
+ "Renata Glasc": [
+  "sup"
+ ],
+ "Renekton": [
+  "top"
+ ],
+ "Rengar": [
+  "jng"
+ ],
+ "Riven": [
+  "top"
+ ],
+ "Rumble": [
+  "top"
+ ],
+ "Ryze": [
+  "mid"
+ ],
+ "Samira": [
+  "bot"
+ ],
+ "Sejuani": [
+  "jng"
+ ],
+ "Senna": [
+  "bot",
+  "sup"
+ ],
+ "Seraphine": [
+  "bot",
+  "sup"
+ ],
+ "Sett": [
+  "top",
+  "mid",
+  "sup"
+ ],
+ "Shaco": [
+  "jng"
+ ],
+ "Shen": [
+  "top",
+  "sup"
+ ],
+ "Shyvana": [
+  "top",
+  "jng"
+ ],
+ "Singed": [
+  "top"
+ ],
+ "Sion": [
+  "top"
+ ],
+ "Sivir": [
+  "bot"
+ ],
+ "Skarner": [
+  "jng"
+ ],
+ "Smolder": [
+  "mid",
+  "bot"
+ ],
+ "Sona": [
+  "sup"
+ ],
+ "Soraka": [
+  "sup"
+ ],
+ "Swain": [
+  "top",
+  "mid",
+  "bot"
+ ],
+ "Sylas": [
+  "jng",
+  "mid"
+ ],
+ "Syndra": [
+  "mid",
+  "bot"
+ ],
+ "Tahm Kench": [
+  "sup"
+ ],
+ "Taliyah": [
+  "mid"
+ ],
+ "Talon": [
+  "jng"
+ ],
+ "Taric": [
+  "sup"
+ ],
+ "Teemo": [
+  "top"
+ ],
+ "Thresh": [
+  "sup"
+ ],
+ "Tristana": [
+  "mid",
+  "bot"
+ ],
+ "Trundle": [
+  "jng"
+ ],
+ "Tryndamere": [
+  "top",
+  "mid"
+ ],
+ "Twisted Fate": [
+  "top",
+  "mid"
+ ],
+ "Twitch": [
+  "bot"
+ ],
+ "Udyr": [
+  "top",
+  "jng"
+ ],
+ "Urgot": [
+  "top"
+ ],
+ "Varus": [
+  "top",
+  "bot"
+ ],
+ "Vayne": [
+  "top",
+  "bot"
+ ],
+ "Veigar": [
+  "mid",
+  "bot"
+ ],
+ "Vel'Koz": [
+  "mid",
+  "bot",
+  "sup"
+ ],
+ "Vex": [
+  "top",
+  "mid"
+ ],
+ "Vi": [
+  "jng"
+ ],
+ "Viego": [
+  "jng"
+ ],
+ "Viktor": [
+  "mid",
+  "bot"
+ ],
+ "Vladimir": [
+  "top",
+  "mid",
+  "bot"
+ ],
+ "Volibear": [
+  "top",
+  "jng"
+ ],
+ "Warwick": [
+  "top"
+ ],
+ "Wukong": [
+  "jng"
+ ],
+ "Xayah": [
+  "bot"
+ ],
+ "Xerath": [
+  "mid",
+  "bot"
+ ],
+ "Xin Zhao": [
+  "jng"
+ ],
+ "Yasuo": [
+  "top",
+  "mid",
+  "bot"
+ ],
+ "Yone": [
+  "top",
+  "mid"
+ ],
+ "Yorick": [
+  "top"
+ ],
+ "Yunara": [
+  "bot"
+ ],
+ "Yuumi": [
+  "sup"
+ ],
+ "Zaahen": [
+  "top",
+  "jng"
+ ],
+ "Zac": [
+  "top",
+  "jng",
+  "sup"
+ ],
+ "Zed": [
+  "jng",
+  "mid"
+ ],
+ "Zeri": [
+  "bot"
+ ],
+ "Ziggs": [
+  "mid",
+  "bot"
+ ],
+ "Zilean": [
+  "top",
+  "mid",
+  "sup"
+ ],
+ "Zoe": [
+  "mid"
+ ],
+ "Zyra": [
+  "jng"
+ ]
+}

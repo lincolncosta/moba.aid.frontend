@@ -86,7 +86,15 @@ export const Teams = memo(() => {
     const ours = comTimes ? limpar(meu) : { team: null, players: {} }
     const theirs = comTimes ? limpar(adv) : { team: null, players: {} }
     const lados = meuTime === 'BLUE' ? { blue: ours, red: theirs } : { blue: theirs, red: ours }
-    history.push({ pathname: '/draft', state: { meuTime, fearless, lados } })
+    // Nomes para exibir no draft (no lugar de "Blue Side"/"Red Side"); a API recebe só os ids.
+    const nomesDe = (lado) => ({
+      team: dados?.teams.find((t) => t.id === lado.team)?.name || null,
+      players: Object.fromEntries(Object.entries(lado.players)
+        .map(([r, id]) => [r, dados?.players.find((p) => p.id === id)?.name])
+        .filter(([, nome]) => nome)),
+    })
+    const nomes = { blue: nomesDe(lados.blue), red: nomesDe(lados.red) }
+    history.push({ pathname: '/draft', state: { meuTime, fearless, lados, nomes } })
   }
 
   const corMeu = meuTime === 'BLUE' ? '#1E90FF' : '#FF4500'

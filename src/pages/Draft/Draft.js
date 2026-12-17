@@ -347,6 +347,8 @@ export const Draft = memo(() => {
   const fearlessChampions = history.location.state?.fearless || []
   // Times e jogadores escolhidos na etapa anterior ({ blue: {team, players}, red: {...} })
   const lados = history.location.state?.lados || { blue: { team: null, players: {} }, red: { team: null, players: {} } }
+  // Nomes do time e dos jogadores para exibir ({ blue: {team, players: {rota: nome}}, red: {...} })
+  const nomes = history.location.state?.nomes || { blue: { team: null, players: {} }, red: { team: null, players: {} } }
 
   const [estado, dispatch]                            = useReducer(draftReducer, initialState)
   const [loading, setLoading]                         = useState(false)
@@ -376,6 +378,29 @@ export const Draft = memo(() => {
   const isAITurn         = !isDraftComplete && currentTeam !== meuTime
   const userSide         = meuTime === 'BLUE' ? 'blue' : 'red'
   const aiSide           = meuTime === 'BLUE' ? 'red' : 'blue'
+
+  // Nome do time de cada lado (escolhido na tela de times ou inferido pela API a partir
+  // dos jogadores); sem time, cai em "Blue Side"/"Red Side".
+  const analise = predicaoAtual || predicao
+  const nomeDoTime = (lado) =>
+    nomes[lado]?.team || analise?.teams?.[lado]?.name || (lado === 'blue' ? 'Blue Side' : 'Red Side')
+  const temNome = (lado) => Boolean(nomes[lado]?.team || analise?.teams?.[lado]?.name)
+  // Jogador da rota de um pick (rota escolhida pelo usuário ou dada pelo adversário)
+  const jogadorDoPick = (lado, i, invocador) => {
+    const rota = lado === userSide ? userRoles[i] : invocador?.rota?.value
+    if (!rota || !invocador?.campeao) return null
+    return nomes[lado]?.players?.[rota] || analise?.players?.find((p) => p.role === rota)?.[lado] || null
+  }
+  const cabecalhoLado = (lado) => (
+    <Box mb={5} display="flex" flexDirection="column" alignItems={lado === 'blue' ? 'flex-start' : 'flex-end'}>
+      <Text fontWeight={3} fontSize={18} color="textColor">
+        {nomeDoTime(lado)}
+      </Text>
+      <Text fontSize={13} style={{ opacity: 0.85, color: lado === 'blue' ? '#4aa8ff' : '#ff7a4d' }}>
+        {temNome(lado) ? `${lado === 'blue' ? 'Blue' : 'Red'} side · ` : ''}{lado === userSide ? 'Your team' : 'Opponent'}
+      </Text>
+    </Box>
+  )
 
   // Slot index of whichever card should be highlighted as "active" right now
   const currentBlueBanSlot  = !isDraftComplete && currentPhase === 'ban'  && currentTeam === 'BLUE' ? BLUE_BAN_STEPS.indexOf(step)  : -1
@@ -583,7 +608,7 @@ export const Draft = memo(() => {
           sequencia={DRAFT_SEQUENCE}
           acoes={acoes}
           fantasmas={podeRefazer ? linhaRefazer.acoes.slice(acoes.length) : []}
-          nomes={{ BLUE: 'Blue', RED: 'Red' }}
+          nomes={{ BLUE: temNome('blue') ? nomeDoTime('blue') : 'Blue', RED: temNome('red') ? nomeDoTime('red') : 'Red' }}
           onIrPara={irPara}
           onDesfazer={desfazer}
           onRefazer={refazer}
@@ -609,11 +634,7 @@ export const Draft = memo(() => {
         {/* ── Blue side: bans + picks ── */}
         <ColunaTime lado="blue">
           <Box flexDirection="column">
-            <Box mb={5}>
-              <Text fontWeight={3} fontSize={18} color="textColor">
-                Blue Side {meuTime === 'BLUE' ? '(Your team)' : '(Opponent)'}
-              </Text>
-            </Box>
+            {cabecalhoLado('blue')}
             <LinhaBans>
               {blueBans.map((campeao, i) => (
                 <CampeaoBanido key={i} compacto ativo={currentBlueBanSlot === i} campeao={campeao} />
@@ -625,6 +646,7 @@ export const Draft = memo(() => {
                 numero={i + 1}
                 invocador={invocador || { campeao: null, rota: null }}
                 ativo={currentBluePickSlot === i}
+                jogador={jogadorDoPick('blue', i, invocador)}
               >
                 {meuTime === 'BLUE' && invocador?.campeao && (
                   <RoleSelect
@@ -669,11 +691,7 @@ export const Draft = memo(() => {
         {/* ── Red side: bans + picks ── */}
         <ColunaTime lado="red">
           <Box flexDirection="column">
-            <Box mb={5} display="flex" justifyContent="flex-end">
-              <Text fontWeight={3} fontSize={18} color="textColor">
-                Red Side {meuTime === 'RED' ? '(Your team)' : '(Opponent)'}
-              </Text>
-            </Box>
+            {cabecalhoLado('red')}
             <LinhaBans style={{ justifyContent: 'flex-end' }}>
               {redBans.map((campeao, i) => (
                 <CampeaoBanido key={i} compacto ativo={currentRedBanSlot === i} campeao={campeao} />
@@ -685,6 +703,7 @@ export const Draft = memo(() => {
                 numero={i + 1}
                 invocador={invocador || { campeao: null, rota: null }}
                 ativo={currentRedPickSlot === i}
+                jogador={jogadorDoPick('red', i, invocador)}
               >
                 {meuTime === 'RED' && invocador?.campeao && (
                   <RoleSelect

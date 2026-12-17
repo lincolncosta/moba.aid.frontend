@@ -30,7 +30,7 @@ const Card = styled(Box)`
     `}
 `
 
-export const CardBlueSide = ({ numero, invocador, ativo, children, ...props }) => {
+export const CardBlueSide = ({ numero, invocador, ativo, jogador, children, ...props }) => {
   const campeaoImg = `https://ddragon.leagueoflegends.com/cdn/${process.env.REACT_APP_LAST_PATCH}/img/champion/${invocador.campeao?.alias}.png`
 
   return (
@@ -44,11 +44,16 @@ export const CardBlueSide = ({ numero, invocador, ativo, children, ...props }) =
           </Text>
         )}
         <Text fontWeight={2} color="white" fontSize={16}>
-          {invocador.campeao && !ativo ? invocador.campeao.name : `Summoner ${numero}`}
+          {invocador.campeao && !ativo ? invocador.campeao.name : `Pick ${numero}`}
         </Text>
         {invocador.rota && (
           <Text mt={3} color="white" fontSize={15}>
             {invocador.rota.label}
+          </Text>
+        )}
+        {jogador && (
+          <Text mt={2} color="white" fontSize={13} style={{ opacity: 0.75 }}>
+            {jogador}
           </Text>
         )}
         {children}
