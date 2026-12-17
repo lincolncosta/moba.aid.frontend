@@ -50,11 +50,32 @@ export const ButtonStyled = styled.button`
     transition: transform 0.5s, opacity 1s;
   }
 
+  color: black;
+
+  &:hover:not(:disabled) {
+    filter: brightness(1.1);
+  }
+
+  /* Ação secundária (voltar, pular): contorno, para o botão principal se destacar */
+  ${(props) =>
+    props.variant === 'secondary' &&
+    css`
+      background-color: transparent;
+      border-color: rgba(255, 255, 255, 0.5);
+      color: white;
+
+      &:hover:not(:disabled) {
+        background-color: rgba(255, 255, 255, 0.12);
+        filter: none;
+      }
+    `}
+
   ${(props) =>
     props.disabled &&
     css`
       & {
         cursor: auto;
+        opacity: 0.45;
       }
 
       &:active:after {

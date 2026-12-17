@@ -1,18 +1,47 @@
 import React, { memo, useCallback, useState } from 'react'
 import { useHistory } from 'react-router-dom'
+import styled from 'styled-components'
 
-import { Box } from 'components/Box'
-import { Text } from 'components/Text'
 import { Button } from 'components/Button'
-import { Campeao } from 'components/Campeao'
 import { PicksBans } from 'components/PicksBans'
+import { TelaDeFluxo } from 'components/Flow'
+import { Muted, SmallButton } from 'components/Panel'
+
+const Selecionados = styled.div`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 0 0;
+  font-size: 13px;
+`
+
+const Ficha = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px 2px 2px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 225, 77, 0.5);
+  background: rgba(255, 225, 77, 0.12);
+  color: white;
+  font-size: 12px;
+  cursor: pointer;
+
+  img { width: 26px; height: 26px; border-radius: 4px; }
+  &:hover { background: rgba(255, 90, 90, 0.25); border-color: rgba(255, 90, 90, 0.8); }
+`
+
+const imagem = (campeao) =>
+  `https://ddragon.leagueoflegends.com/cdn/${process.env.REACT_APP_LAST_PATCH}/img/champion/${campeao.alias}.png`
 
 // Etapa Fearless, antes da escolha do lado: o usuário marca quantos campeões
 // quiser (os já usados na série). Eles ficam fora do draft inteiro, para os
 // dois times, e são enviados à API em /start e /suggest como `fearless`.
 export const Fearless = memo(() => {
   const history = useHistory()
-  const [selecionados, setSelecionados] = useState([])
+  const [selecionados, setSelecionados] = useState(history.location.state?.fearless || [])
 
   const handleToggle = useCallback((campeao) => {
     setSelecionados((prev) =>
@@ -23,45 +52,55 @@ export const Fearless = memo(() => {
   }, [])
 
   const avancar = (fearless) => {
-    history.push({ pathname: '/side', state: { fearless } })
+    // Guarda a seleção nesta entrada do histórico, para o botão Voltar não perdê-la
+    history.replace({ pathname: '/fearless', state: { fearless } })
+    history.push({ pathname: '/teams', state: { fearless } })
   }
 
+  const n = selecionados.length
+
   return (
-    <Box display="flex" flex={1} p={15} flexDirection="column" alignItems="center">
-      <Text fontWeight={3} fontSize={32} color="textColor" mb={3}>
-        Fearless
-      </Text>
-      <Text fontSize={16} color="textColor" mb={8} style={{ opacity: 0.8, textAlign: 'center' }}>
-        Select every champion already played in this series. They will be unavailable to both teams.
-        Skip if this is the first game.
-      </Text>
-
-      <Box width="100%" style={{ maxWidth: 900 }}>
-        <PicksBans
-          multiSelect
-          selectedChampions={selecionados}
-          onToggleCampeao={handleToggle}
-          selecaoAtiva={false}
-          onConfirm={() => {}}
-        />
-      </Box>
-
-      <Box display="flex" flexWrap="wrap" justifyContent="center" mt={3} style={{ maxWidth: 900 }}>
-        {selecionados.length === 0 ? (
-          <Text fontSize={12} color="textColor" style={{ opacity: 0.6 }}>None selected</Text>
+    <TelaDeFluxo
+      etapa={0}
+      fixa
+      titulo="Fearless: champions already played"
+      subtitulo="Click every champion already played in this series. They become unavailable to both teams for the whole draft. If this is the first game, just continue."
+      acoesEsquerda={<Button variant="secondary" height={40} onClick={() => history.push('/')}>Back</Button>}
+      acoes={
+        <>
+          <Muted as="span" style={{ fontSize: 13 }}>
+            {n === 0 ? 'Nothing selected: first game of the series.' : `${n} champion${n > 1 ? 's' : ''} will be unavailable.`}
+          </Muted>
+          <Button height={40} onClick={() => avancar(selecionados)}>
+            {n === 0 ? 'Continue without Fearless' : 'Continue'}
+          </Button>
+        </>
+      }
+    >
+      <PicksBans
+        preencher
+        multiSelect
+        semRodape
+        selectedChampions={selecionados}
+        onToggleCampeao={handleToggle}
+        selecaoAtiva={false}
+        onConfirm={() => {}}
+      />
+      <Selecionados>
+        {n === 0 ? (
+          <Muted as="span">Selected champions appear here.</Muted>
         ) : (
-          selecionados.map((campeao) => (
-            <Campeao key={campeao.id} m={5} nome={campeao.name} alias={campeao.alias} fontSizeNome={10} selecionado />
-          ))
+          <>
+            <b>Unavailable ({n}):</b>
+            {selecionados.map((campeao) => (
+              <Ficha key={campeao.id} type="button" title={`Remove ${campeao.name}`} onClick={() => handleToggle(campeao)}>
+                <img src={imagem(campeao)} alt="" />{campeao.name} ×
+              </Ficha>
+            ))}
+            <SmallButton onClick={() => setSelecionados([])}>Clear all</SmallButton>
+          </>
         )}
-      </Box>
-
-      <Box display="flex" justifyContent="center" mt={8} style={{ gap: 12 }}>
-        <Button onClick={() => avancar([])}>Skip</Button>
-        <Button disabled={selecionados.length === 0} onClick={() => avancar(selecionados)}>
-          Confirm ({selecionados.length})
-        </Button>
-      </Box>
-    </Box>
+      </Selecionados>
+    </TelaDeFluxo>
   )
 })

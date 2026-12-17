@@ -28,8 +28,9 @@ const rotasDo = (campeao) => rotasPorCampeao[campeao.name] || rotasPorCampeao[ca
 
 const BarraAbas = styled.div`
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 4px;
+  gap: 0 2px;
   background-color: rgba(0, 0, 0, 0.7);
   border-radius: 8px 8px 0 0;
   border-bottom: 1px solid rgba(201, 162, 39, 0.5);
@@ -45,7 +46,7 @@ const Aba = styled.button`
   color: ${({ $ativa }) => ($ativa ? 'white' : 'rgba(255, 255, 255, 0.55)')};
   font-size: 13px;
   font-weight: bold;
-  padding: 8px 12px 6px;
+  padding: 8px 9px 6px;
   cursor: pointer;
   transition: color 0.15s ease, border-color 0.15s ease;
 
@@ -60,6 +61,24 @@ const Aba = styled.button`
   &:hover img { opacity: 1; }
 `
 
+const Busca = styled.input`
+  align-self: center;
+  box-sizing: border-box;
+  flex: 0 1 150px;
+  min-width: 90px;
+  margin: 4px 8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(0, 0, 0, 0.5);
+  color: white;
+  font-size: 13px;
+  &::placeholder { color: rgba(255, 255, 255, 0.5); }
+  &:focus { outline: none; border-color: #c9a227; }
+`
+
+const normalizar = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z]/g, '').toLowerCase()
+
 export const PicksBans = ({
   bloqueados = [],
   selecaoAtiva,
@@ -72,6 +91,7 @@ export const PicksBans = ({
   selectedChampions = [],
   onToggleCampeao,
   preencher = false,
+  semRodape = false,
   ...props
 }) => {
 
@@ -85,14 +105,16 @@ export const PicksBans = ({
   }, [campeaoSelecionadoProp, confirmarAutomaticamente, onConfirm])
 
   const [aba, setAba] = useState('all')
+  const [busca, setBusca] = useState('')
 
   const campeoesOrdenados = useMemo(
     () => [...campeoes].sort((a, b) => (a.name > b.name ? 1 : b.name > a.name ? -1 : 0)),
     []
   )
-  const campeoesDaAba = aba === 'all'
-    ? campeoesOrdenados
-    : campeoesOrdenados.filter((c) => rotasDo(c).includes(aba))
+  const termo = normalizar(busca.trim())
+  const campeoesDaAba = campeoesOrdenados.filter((c) =>
+    (aba === 'all' || rotasDo(c).includes(aba)) && (!termo || normalizar(c.name).includes(termo))
+  )
 
   const handleSelectCampeao = (campeao) => {
     if (loading) return
@@ -137,6 +159,13 @@ export const PicksBans = ({
             {a.label}
           </Aba>
         ))}
+        <Busca
+          type="search"
+          aria-label="Search champion"
+          placeholder="Search…"
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+        />
       </BarraAbas>
       <Box
         display="flex"
@@ -151,6 +180,9 @@ export const PicksBans = ({
           borderRadius: '0 0 8px 8px',
         }}
       >
+        {campeoesDaAba.length === 0 && (
+          <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: 13, padding: 24 }}>No champion matches “{busca}”.</div>
+        )}
         {campeoesDaAba.map((campeao) => {
           if (campeao.id === -1) return null
 
@@ -167,7 +199,7 @@ export const PicksBans = ({
           )
         })}
       </Box>
-      <Box height={60} display="flex" justifyContent="center" alignItems="center">
+      {!semRodape && <Box height={60} display="flex" justifyContent="center" alignItems="center">
         {selecaoAtiva && !multiSelect && (
           <Button
             height={35}
@@ -177,7 +209,7 @@ export const PicksBans = ({
             Select champion
           </Button>
         )}
-      </Box>
+      </Box>}
     </Box>
   )
 }

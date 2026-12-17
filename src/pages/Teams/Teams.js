@@ -1,90 +1,219 @@
 import React, { memo, useEffect, useMemo, useState } from 'react'
 import { useHistory } from 'react-router-dom'
+import styled from 'styled-components'
 
 import { getTimes } from 'api/times'
-import { Box } from 'components/Box'
-import { Text } from 'components/Text'
 import { Button } from 'components/Button'
 import { Scout } from 'components/Scout'
-import { Panel, PanelTitle, Muted, Row, Select, ROLES, ROLE_LABELS } from 'components/Panel'
+import { Combo } from 'components/Combo'
+import { TelaDeFluxo } from 'components/Flow'
+import { Panel, Muted, SmallButton, COR, ROLES, ROLE_LABELS } from 'components/Panel'
+
+import iconeTopo from 'assets/rotas/topo.png'
+import iconeCacador from 'assets/rotas/cacador.png'
+import iconeMeio from 'assets/rotas/meio.png'
+import iconeAtirador from 'assets/rotas/atirador.png'
+import iconeSuporte from 'assets/rotas/suporte.png'
+
+const ICONES = { top: iconeTopo, jng: iconeCacador, mid: iconeMeio, bot: iconeAtirador, sup: iconeSuporte }
+
+const LIGAS_PRINCIPAIS = ['CBLOL', 'LTA S', 'LTA N', 'LCK', 'LPL', 'LEC', 'LCS', 'LCP', 'PCS', 'LJL']
 
 const vazio = { team: '', players: { top: '', jng: '', mid: '', bot: '', sup: '' } }
+const semJogadores = (s) => ROLES.every((r) => !s.players[r])
 
-// Escolha dos times e dos jogadores dos dois lados. O elenco mais recente vem
-// preenchido e pode ser trocado rota a rota. Sem time, a força conta como neutra.
-const EscolhaTime = ({ titulo, cor, valor, onChange, dados, ligas }) => {
-  const [liga, setLiga] = useState('')
-  const times = dados.teams.filter((t) => !liga || t.league === liga)
+const Secao = styled.h2`
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: bold;
+`
+
+const Lados = styled.div`
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  max-width: 520px;
+  margin-bottom: 20px;
+`
+
+const Lado = styled.button`
+  cursor: pointer;
+  padding: 12px 16px;
+  border-radius: 8px;
+  text-align: left;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  border: 2px solid ${({ $cor, $ativo }) => ($ativo ? $cor : 'rgba(255, 255, 255, 0.25)')};
+  background: ${({ $cor, $ativo }) => ($ativo ? `${$cor}33` : 'rgba(0, 0, 0, 0.55)')};
+  transition: background 0.15s ease, border-color 0.15s ease;
+
+  small {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    font-weight: normal;
+    opacity: 0.75;
+  }
+
+  &:hover { border-color: ${({ $cor }) => $cor}; }
+  &:focus-visible { outline: 2px solid #ffe14d; outline-offset: 2px; }
+`
+
+const Cartoes = styled.div`
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+
+  @media (max-width: 760px) {
+    grid-template-columns: 1fr;
+  }
+`
+
+const Cartao = styled(Panel)`
+  border-color: ${({ $cor }) => $cor || 'rgba(255, 255, 255, 0.25)'};
+  border-top: 4px solid ${({ $cor }) => $cor || 'rgba(255, 255, 255, 0.35)'};
+  padding: 14px 16px 16px;
+  font-size: 14px;
+`
+
+const Cabeca = styled.div`
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+
+  b { font-size: 17px; }
+  span { font-size: 12px; font-weight: bold; color: ${({ $cor }) => $cor || 'rgba(255, 255, 255, 0.6)'}; }
+`
+
+const Linha = styled.div`
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+  margin-top: 8px;
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    opacity: 0.85;
+  }
+
+  label img { width: 18px; height: 18px; }
+`
+
+// Escolha do time e dos jogadores de um lado. O elenco mais recente vem preenchido
+// e pode ser trocado rota a rota. Sem time, a força conta como neutra.
+const EscolhaTime = ({ titulo, lado, cor, valor, onChange, dados, opcoesTime }) => {
+  const [manual, setManual] = useState(false)
+  const time = dados.teams.find((t) => t.id === valor.team)
+  const mostrarJogadores = !!time || manual || !semJogadores(valor)
+
+  // Jogadores por rota: primeiro os do time escolhido, depois os demais por nº de jogos.
   const porRota = useMemo(() => {
     const out = {}
-    ROLES.forEach((r) => { out[r] = dados.players.filter((p) => p.role === r) })
+    ROLES.forEach((r) => {
+      out[r] = dados.players
+        .filter((p) => p.role === r)
+        .sort((a, b) => (b.team === valor.team) - (a.team === valor.team) || b.games - a.games)
+        .map((p) => ({ id: p.id, label: p.name, detalhe: p.team_name || '' }))
+    })
     return out
-  }, [dados])
+  }, [dados, valor.team])
 
   const escolherTime = (id) => {
     const t = dados.teams.find((x) => x.id === id)
-    if (!t) { onChange(vazio); return }
+    if (!t) { onChange(vazio); setManual(false); return }
     const players = {}
     ROLES.forEach((r) => { players[r] = t.lineup[r]?.id || '' })
     onChange({ team: id, players })
   }
 
+  const elencoAlterado = time && ROLES.some((r) => (time.lineup[r]?.id || '') !== (valor.players[r] || ''))
+
   return (
-    <Panel style={{ borderColor: cor, flex: 1, minWidth: 300 }}>
-      <PanelTitle style={{ color: cor }}>{titulo}</PanelTitle>
-      <Row>
-        <Select value={liga} onChange={(e) => setLiga(e.target.value)}>
-          <option value="">All leagues</option>
-          {ligas.map((l) => <option key={l} value={l}>{l}</option>)}
-        </Select>
-        <Select value={valor.team} onChange={(e) => escolherTime(e.target.value)} style={{ flex: 1 }}>
-          <option value="">No team (champions only)</option>
-          {times.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.league})</option>)}
-        </Select>
-      </Row>
-      {ROLES.map((r) => (
-        <Row key={r}>
-          <span style={{ minWidth: 70 }}>{ROLE_LABELS[r]}</span>
-          <Select
-            style={{ flex: 1 }}
-            value={valor.players[r] || ''}
-            onChange={(e) => onChange({ ...valor, players: { ...valor.players, [r]: e.target.value } })}
-          >
-            <option value="">—</option>
-            {porRota[r].map((p) => (
-              <option key={p.id} value={p.id}>{p.name}{p.team_name ? ` · ${p.team_name}` : ''}</option>
-            ))}
-          </Select>
-        </Row>
-      ))}
-    </Panel>
+    <Cartao $cor={cor}>
+      <Cabeca $cor={cor}>
+        <b>{titulo}</b>
+        <span>{lado}</span>
+      </Cabeca>
+      <Combo
+        rotulo={`${titulo}: team`}
+        valor={valor.team}
+        opcoes={opcoesTime}
+        onChange={escolherTime}
+        placeholder="Search a team (e.g. RED Canids, T1, G2)…"
+      />
+      {time && (
+        <Muted style={{ marginTop: 6 }}>
+          {time.league} · last game {time.last_game} · latest lineup filled in below
+          {elencoAlterado && (
+            <> · <SmallButton onClick={() => escolherTime(time.id)}>Reset lineup</SmallButton></>
+          )}
+        </Muted>
+      )}
+      {mostrarJogadores ? (
+        ROLES.map((r) => (
+          <Linha key={r}>
+            <label><img src={ICONES[r]} alt="" />{ROLE_LABELS[r]}</label>
+            <Combo
+              rotulo={`${titulo}: ${ROLE_LABELS[r]}`}
+              valor={valor.players[r] || ''}
+              opcoes={porRota[r]}
+              onChange={(id) => onChange({ ...valor, players: { ...valor.players, [r]: id } })}
+              placeholder="Search a player…"
+            />
+          </Linha>
+        ))
+      ) : (
+        <Muted style={{ marginTop: 10 }}>
+          No team chosen: this side counts as average strength and the prediction uses the draft only.{' '}
+          <SmallButton onClick={() => setManual(true)}>Choose players without a team</SmallButton>
+        </Muted>
+      )}
+    </Cartao>
   )
 }
 
+// Lado, times e jogadores em uma tela só (a escolha do lado era uma tela à parte).
 export const Teams = memo(() => {
   const history = useHistory()
-  const meuTime = history.location.state?.meuTime
-  const fearless = history.location.state?.fearless || []
+  const estado = history.location.state || {}
+  const fearless = estado.fearless || []
+  const [meuTime, setMeuTime] = useState(estado.meuTime || '')
   const [dados, setDados] = useState(null)
   const [erro, setErro] = useState(null)
-  const [meu, setMeu] = useState(vazio)
-  const [adv, setAdv] = useState(vazio)
+  const [meu, setMeu] = useState(estado.meu || vazio)
+  const [adv, setAdv] = useState(estado.adv || vazio)
 
-  useEffect(() => { if (!meuTime) history.replace('/') }, [meuTime, history])
-  useEffect(() => {
+  const carregar = () => {
+    setErro(null)
     getTimes().then(setDados).catch((err) => setErro(err?.response?.data?.error || err.message))
-  }, [])
+  }
+  useEffect(carregar, [])
 
-  const ligas = useMemo(() => (dados ? [...new Set(dados.teams.map((t) => t.league))].sort() : []), [dados])
+  // Ligas principais primeiro (na busca por "red", RED Canids vem antes de RED Academy),
+  // depois ordem alfabética.
+  const opcoesTime = useMemo(() => {
+    if (!dados) return []
+    const principal = (t) => (LIGAS_PRINCIPAIS.includes(t.league) ? 0 : 1)
+    return [...dados.teams]
+      .sort((a, b) => principal(a) - principal(b) || a.name.localeCompare(b.name))
+      .map((t) => ({ id: t.id, label: t.name, detalhe: t.league }))
+  }, [dados])
 
   const limpar = (s) => ({
     team: s.team || null,
     players: Object.fromEntries(Object.entries(s.players).filter(([, v]) => v)),
   })
 
-  const avancar = (comTimes) => {
-    const ours = comTimes ? limpar(meu) : { team: null, players: {} }
-    const theirs = comTimes ? limpar(adv) : { team: null, players: {} }
+  const avancar = () => {
+    const ours = limpar(meu)
+    const theirs = limpar(adv)
     const lados = meuTime === 'BLUE' ? { blue: ours, red: theirs } : { blue: theirs, red: ours }
     // Nomes para exibir no draft (no lugar de "Blue Side"/"Red Side"); a API recebe só os ids.
     const nomesDe = (lado) => ({
@@ -94,41 +223,71 @@ export const Teams = memo(() => {
         .filter(([, nome]) => nome)),
     })
     const nomes = { blue: nomesDe(lados.blue), red: nomesDe(lados.red) }
+    // Guarda as escolhas nesta entrada do histórico: voltar do draft não perde o que foi preenchido.
+    history.replace({ pathname: '/teams', state: { fearless, meuTime, meu, adv } })
     history.push({ pathname: '/draft', state: { meuTime, fearless, lados, nomes } })
   }
 
-  const corMeu = meuTime === 'BLUE' ? '#1E90FF' : '#FF4500'
-  const corAdv = meuTime === 'BLUE' ? '#FF4500' : '#1E90FF'
+  const corMeu = meuTime === 'BLUE' ? COR.blue : meuTime === 'RED' ? COR.red : null
+  const corAdv = meuTime === 'BLUE' ? COR.red : meuTime === 'RED' ? COR.blue : null
+  const nomeLado = (cor) => (cor === COR.blue ? 'Blue side' : cor === COR.red ? 'Red side' : 'Side not chosen')
+  const usaForca = [meu, adv].some((s) => s.team || !semJogadores(s))
 
   return (
-    <Box display="flex" flex={1} p={15} flexDirection="column" alignItems="center">
-      <Text fontWeight={3} fontSize={32} color="textColor" mb={3}>Teams and players</Text>
-      <Text fontSize={15} color="textColor" mb={8} style={{ opacity: 0.8, textAlign: 'center', maxWidth: 820 }}>
-        Pick your team and the opponent. The latest lineup is filled in and you can change any player.
-        Teams and players drive most of the prediction; the draft moves it by a few points.
-      </Text>
-      {erro && <Panel style={{ marginBottom: 10 }}>Could not load teams: {erro}</Panel>}
-      {!dados && !erro && <Text color="textColor">Loading teams…</Text>}
+    <TelaDeFluxo
+      etapa={1}
+      titulo="Side and teams"
+      subtitulo="Choose your side, then the two teams. Teams and players drive most of the prediction; the draft moves it by a few points."
+      acoesEsquerda={
+        <Button variant="secondary" height={40} onClick={() => history.push({ pathname: '/fearless', state: { fearless } })}>Back</Button>
+      }
+      acoes={
+        <>
+          <Muted as="span" style={{ fontSize: 13 }}>
+            {!meuTime
+              ? 'Choose your side to continue.'
+              : usaForca
+                ? 'The prediction will use teams, players and the draft.'
+                : 'No teams chosen: the prediction will use the draft only.'}
+          </Muted>
+          <Button height={40} disabled={!meuTime || (!dados && !erro)} onClick={avancar}>Start draft</Button>
+        </>
+      }
+    >
+      <Secao>1. Which side is your team on?</Secao>
+      <Lados role="radiogroup" aria-label="Your side">
+        <Lado type="button" role="radio" aria-checked={meuTime === 'BLUE'} $cor={COR.blue} $ativo={meuTime === 'BLUE'} onClick={() => setMeuTime('BLUE')}>
+          Blue side<small>First pick</small>
+        </Lado>
+        <Lado type="button" role="radio" aria-checked={meuTime === 'RED'} $cor={COR.red} $ativo={meuTime === 'RED'} onClick={() => setMeuTime('RED')}>
+          Red side<small>Last pick</small>
+        </Lado>
+      </Lados>
+
+      <Secao>2. Who is playing? <Muted as="span" style={{ fontWeight: 'normal' }}>(optional)</Muted></Secao>
+      {erro && (
+        <Panel style={{ marginBottom: 10 }}>
+          Could not load teams: {erro}. You can still draft with champions only.{' '}
+          <SmallButton onClick={carregar}>Try again</SmallButton>
+        </Panel>
+      )}
+      {!dados && !erro && <Muted>Loading teams…</Muted>}
       {dados && (
         <>
-          <Muted style={{ color: 'white', marginBottom: 8 }}>
-            Data up to {dados.model.last_date} (patch {dados.model.patch}, {dados.model.n_matches} professional games).
-          </Muted>
-          <Box display="flex" width="100%" style={{ maxWidth: 1000, gap: 12, flexWrap: 'wrap' }}>
-            <EscolhaTime titulo={`Your team (${meuTime === 'BLUE' ? 'blue' : 'red'} side)`} cor={corMeu} valor={meu} onChange={setMeu} dados={dados} ligas={ligas} />
-            <EscolhaTime titulo="Opponent" cor={corAdv} valor={adv} onChange={setAdv} dados={dados} ligas={ligas} />
-          </Box>
+          <Cartoes>
+            <EscolhaTime titulo="Your team" lado={nomeLado(corMeu)} cor={corMeu} valor={meu} onChange={setMeu} dados={dados} opcoesTime={opcoesTime} />
+            <EscolhaTime titulo="Opponent" lado={nomeLado(corAdv)} cor={corAdv} valor={adv} onChange={setAdv} dados={dados} opcoesTime={opcoesTime} />
+          </Cartoes>
           {adv.team && (
-            <Box width="100%" mt={6} style={{ maxWidth: 1000 }}>
+            <div style={{ marginTop: 16 }}>
               <Scout team={adv.team} opponent={meu.team || null} players={limpar(adv).players} title="Preparation" />
-            </Box>
+            </div>
           )}
+          <Muted style={{ marginTop: 12 }}>
+            Data up to {dados.model.last_date} (patch {dados.model.patch}, {dados.model.n_matches.toLocaleString('en-US')} professional games).
+          </Muted>
         </>
       )}
-      <Box display="flex" justifyContent="center" mt={8} style={{ gap: 12 }}>
-        <Button onClick={() => avancar(false)}>Skip (champions only)</Button>
-        <Button disabled={!dados} onClick={() => avancar(true)}>Start draft</Button>
-      </Box>
-    </Box>
+    </TelaDeFluxo>
   )
 })

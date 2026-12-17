@@ -10,7 +10,6 @@ import { Draft } from 'pages/Draft'
 import { Box } from 'components/Box'
 
 import bg from 'assets/background.jpg'
-import { Side } from 'pages/Side'
 import { Fearless } from 'pages/Fearless'
 import { Teams } from 'pages/Teams'
 
@@ -44,9 +43,6 @@ export default () => {
             </Route>
             <Route path="/fearless">
               <Fearless />
-            </Route>
-            <Route path="/side">
-              <Side />
             </Route>
             <Route path="/teams">
               <Teams />
