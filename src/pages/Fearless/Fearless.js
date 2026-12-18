@@ -6,6 +6,7 @@ import { Button } from 'components/Button'
 import { PicksBans } from 'components/PicksBans'
 import { TelaDeFluxo } from 'components/Flow'
 import { Muted, SmallButton } from 'components/Panel'
+import { useT } from 'i18n'
 
 const Selecionados = styled.div`
   display: flex;
@@ -41,6 +42,7 @@ const imagem = (campeao) =>
 // dois times, e são enviados à API em /start e /suggest como `fearless`.
 export const Fearless = memo(() => {
   const history = useHistory()
+  const t = useT()
   const [selecionados, setSelecionados] = useState(history.location.state?.fearless || [])
 
   const handleToggle = useCallback((campeao) => {
@@ -63,16 +65,16 @@ export const Fearless = memo(() => {
     <TelaDeFluxo
       etapa={0}
       fixa
-      titulo="Fearless: champions already played"
-      subtitulo="Click every champion already played in this series. They become unavailable to both teams for the whole draft. If this is the first game, just continue."
-      acoesEsquerda={<Button variant="secondary" height={40} onClick={() => history.push('/')}>Back</Button>}
+      titulo={t('Fearless: champions already played', 'Fearless: campeões já jogados')}
+      subtitulo={t('Click every champion already played in this series. They become unavailable to both teams for the whole draft. If this is the first game, just continue.', 'Clique em cada campeão já jogado nesta série. Eles ficam indisponíveis para os dois times no draft inteiro. Se é o primeiro jogo, é só continuar.')}
+      acoesEsquerda={<Button variant="secondary" height={40} onClick={() => history.push('/')}>{t('Back', 'Voltar')}</Button>}
       acoes={
         <>
           <Muted as="span" style={{ fontSize: 13 }}>
-            {n === 0 ? 'Nothing selected: first game of the series.' : `${n} champion${n > 1 ? 's' : ''} will be unavailable.`}
+            {n === 0 ? t('Nothing selected: first game of the series.', 'Nada marcado: primeiro jogo da série.') : t(`${n} champion${n > 1 ? 's' : ''} will be unavailable.`, `${n} campe${n > 1 ? 'ões ficarão indisponíveis' : 'ão ficará indisponível'}.`)}
           </Muted>
           <Button height={40} onClick={() => avancar(selecionados)}>
-            {n === 0 ? 'Continue without Fearless' : 'Continue'}
+            {n === 0 ? t('Continue without Fearless', 'Continuar sem Fearless') : t('Continue', 'Continuar')}
           </Button>
         </>
       }
@@ -88,16 +90,16 @@ export const Fearless = memo(() => {
       />
       <Selecionados>
         {n === 0 ? (
-          <Muted as="span">Selected champions appear here.</Muted>
+          <Muted as="span">{t('Selected champions appear here.', 'Os campeões marcados aparecem aqui.')}</Muted>
         ) : (
           <>
-            <b>Unavailable ({n}):</b>
+            <b>{t('Unavailable', 'Indisponíveis')} ({n}):</b>
             {selecionados.map((campeao) => (
-              <Ficha key={campeao.id} type="button" title={`Remove ${campeao.name}`} onClick={() => handleToggle(campeao)}>
+              <Ficha key={campeao.id} type="button" title={`${t('Remove', 'Remover')} ${campeao.name}`} onClick={() => handleToggle(campeao)}>
                 <img src={imagem(campeao)} alt="" />{campeao.name} ×
               </Ficha>
             ))}
-            <SmallButton onClick={() => setSelecionados([])}>Clear all</SmallButton>
+            <SmallButton onClick={() => setSelecionados([])}>{t('Clear all', 'Limpar tudo')}</SmallButton>
           </>
         )}
       </Selecionados>

@@ -2,6 +2,7 @@ import React from 'react'
 import styled, { css } from 'styled-components'
 
 import { Panel, Muted, SmallButton } from 'components/Panel'
+import { useT } from 'i18n'
 
 // Linha do tempo do draft: as 20 ações em ordem. Clicar numa ação já feita volta para o momento
 // logo antes dela (para escolher outra coisa); clicar numa ação da linha salva (esmaecida) avança
@@ -74,6 +75,7 @@ export const DraftTimeline = ({
   podeRefazer,
   ocupado,
 }) => {
+  const t = useT()
   const n = acoes.length
   let ban = { BLUE: 0, RED: 0 }
   let pick = 0
@@ -81,10 +83,10 @@ export const DraftTimeline = ({
   return (
     <Panel style={{ padding: '8px 10px' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
-        <Muted>Draft history: click any action to go back and change it.</Muted>
+        <Muted>{t('Draft history: click any action to go back and change it.', 'Histórico do draft: clique em qualquer ação para voltar e mudá-la.')}</Muted>
         <div style={{ display: 'flex', gap: 6 }}>
-          <SmallButton onClick={onDesfazer} disabled={n === 0 || ocupado} title="Undo (Ctrl+Z)">↶ Undo</SmallButton>
-          <SmallButton onClick={onRefazer} disabled={!podeRefazer || ocupado} title="Redo (Ctrl+Shift+Z)">↷ Redo</SmallButton>
+          <SmallButton onClick={onDesfazer} disabled={n === 0 || ocupado} title={t('Undo (Ctrl+Z)', 'Desfazer (Ctrl+Z)')}>↶ {t('Undo', 'Desfazer')}</SmallButton>
+          <SmallButton onClick={onRefazer} disabled={!podeRefazer || ocupado} title={t('Redo (Ctrl+Shift+Z)', 'Refazer (Ctrl+Shift+Z)')}>↷ {t('Redo', 'Refazer')}</SmallButton>
         </div>
       </div>
       <Faixa>
@@ -97,8 +99,8 @@ export const DraftTimeline = ({
           const clicavel = !ocupado && (feita || !!fantasma)
           const titulo = `${nomes[passo.team]} ${isBan ? 'ban' : 'pick'} (${rotulo})` +
             (campeao ? `: ${campeao.name}` : '') +
-            (feita ? ' — click to go back to this moment and change it'
-              : fantasma ? ' — click to replay the saved line up to here' : '')
+            (feita ? t(' — click to go back to this moment and change it', ' — clique para voltar a este momento e mudar')
+              : fantasma ? t(' — click to replay the saved line up to here', ' — clique para refazer a linha salva até aqui') : '')
           return (
             <React.Fragment key={i}>
               {(i === 6 || i === 12 || i === 16) && <Separador />}

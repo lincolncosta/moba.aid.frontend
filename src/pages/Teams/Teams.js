@@ -8,6 +8,7 @@ import { Scout } from 'components/Scout'
 import { Combo } from 'components/Combo'
 import { TelaDeFluxo } from 'components/Flow'
 import { Panel, Muted, SmallButton, COR, ROLES, ROLE_LABELS } from 'components/Panel'
+import { useT, useNum } from 'i18n'
 
 import iconeTopo from 'assets/rotas/topo.png'
 import iconeCacador from 'assets/rotas/cacador.png'
@@ -110,6 +111,7 @@ const Linha = styled.div`
 // e pode ser trocado rota a rota. Sem time, a força conta como neutra.
 const EscolhaTime = ({ titulo, lado, cor, valor, onChange, dados, opcoesTime }) => {
   const [manual, setManual] = useState(false)
+  const tx = useT()
   const time = dados.teams.find((t) => t.id === valor.team)
   const mostrarJogadores = !!time || manual || !semJogadores(valor)
 
@@ -142,17 +144,17 @@ const EscolhaTime = ({ titulo, lado, cor, valor, onChange, dados, opcoesTime }) 
         <span>{lado}</span>
       </Cabeca>
       <Combo
-        rotulo={`${titulo}: team`}
+        rotulo={`${titulo}: ${tx('team', 'time')}`}
         valor={valor.team}
         opcoes={opcoesTime}
         onChange={escolherTime}
-        placeholder="Search a team (e.g. RED Canids, T1, G2)…"
+        placeholder={tx('Search a team (e.g. RED Canids, T1, G2)…', 'Busque um time (ex.: RED Canids, T1, G2)…')}
       />
       {time && (
         <Muted style={{ marginTop: 6 }}>
-          {time.league} · last game {time.last_game} · latest lineup filled in below
+          {time.league} · {tx('last game', 'último jogo')} {time.last_game} · {tx('latest lineup filled in below', 'elenco mais recente preenchido abaixo')}
           {elencoAlterado && (
-            <> · <SmallButton onClick={() => escolherTime(time.id)}>Reset lineup</SmallButton></>
+            <> · <SmallButton onClick={() => escolherTime(time.id)}>{tx('Reset lineup', 'Restaurar elenco')}</SmallButton></>
           )}
         </Muted>
       )}
@@ -165,14 +167,15 @@ const EscolhaTime = ({ titulo, lado, cor, valor, onChange, dados, opcoesTime }) 
               valor={valor.players[r] || ''}
               opcoes={porRota[r]}
               onChange={(id) => onChange({ ...valor, players: { ...valor.players, [r]: id } })}
-              placeholder="Search a player…"
+              placeholder={tx('Search a player…', 'Busque um jogador…')}
             />
           </Linha>
         ))
       ) : (
         <Muted style={{ marginTop: 10 }}>
-          No team chosen: this side counts as average strength and the prediction uses the draft only.{' '}
-          <SmallButton onClick={() => setManual(true)}>Choose players without a team</SmallButton>
+          {tx('No team chosen: this side counts as average strength and the prediction uses the draft only.',
+            'Sem time escolhido: este lado conta como força média e a previsão usa só o draft.')}{' '}
+          <SmallButton onClick={() => setManual(true)}>{tx('Choose players without a team', 'Escolher jogadores sem time')}</SmallButton>
         </Muted>
       )}
     </Cartao>
@@ -189,6 +192,8 @@ export const Teams = memo(() => {
   const [erro, setErro] = useState(null)
   const [meu, setMeu] = useState(estado.meu || vazio)
   const [adv, setAdv] = useState(estado.adv || vazio)
+  const tx = useT()
+  const numero = useNum()
 
   const carregar = () => {
     setErro(null)
@@ -230,61 +235,61 @@ export const Teams = memo(() => {
 
   const corMeu = meuTime === 'BLUE' ? COR.blue : meuTime === 'RED' ? COR.red : null
   const corAdv = meuTime === 'BLUE' ? COR.red : meuTime === 'RED' ? COR.blue : null
-  const nomeLado = (cor) => (cor === COR.blue ? 'Blue side' : cor === COR.red ? 'Red side' : 'Side not chosen')
+  const nomeLado = (cor) => (cor === COR.blue ? tx('Blue side', 'Lado azul') : cor === COR.red ? tx('Red side', 'Lado vermelho') : tx('Side not chosen', 'Lado não escolhido'))
   const usaForca = [meu, adv].some((s) => s.team || !semJogadores(s))
 
   return (
     <TelaDeFluxo
       etapa={1}
-      titulo="Side and teams"
-      subtitulo="Choose your side, then the two teams. Teams and players drive most of the prediction; the draft moves it by a few points."
+      titulo={tx('Side and teams', 'Lado e times')}
+      subtitulo={tx('Choose your side, then the two teams. Teams and players drive most of the prediction; the draft moves it by a few points.', 'Escolha seu lado e depois os dois times. Times e jogadores pesam mais na previsão; o draft a move alguns pontos.')}
       acoesEsquerda={
-        <Button variant="secondary" height={40} onClick={() => history.push({ pathname: '/fearless', state: { fearless } })}>Back</Button>
+        <Button variant="secondary" height={40} onClick={() => history.push({ pathname: '/fearless', state: { fearless } })}>{tx('Back', 'Voltar')}</Button>
       }
       acoes={
         <>
           <Muted as="span" style={{ fontSize: 13 }}>
             {!meuTime
-              ? 'Choose your side to continue.'
+              ? tx('Choose your side to continue.', 'Escolha seu lado para continuar.')
               : usaForca
-                ? 'The prediction will use teams, players and the draft.'
-                : 'No teams chosen: the prediction will use the draft only.'}
+                ? tx('The prediction will use teams, players and the draft.', 'A previsão vai usar times, jogadores e o draft.')
+                : tx('No teams chosen: the prediction will use the draft only.', 'Sem times: a previsão vai usar só o draft.')}
           </Muted>
-          <Button height={40} disabled={!meuTime || (!dados && !erro)} onClick={avancar}>Start draft</Button>
+          <Button height={40} disabled={!meuTime || (!dados && !erro)} onClick={avancar}>{tx('Start draft', 'Começar o draft')}</Button>
         </>
       }
     >
-      <Secao>1. Which side is your team on?</Secao>
-      <Lados role="radiogroup" aria-label="Your side">
+      <Secao>{tx('1. Which side is your team on?', '1. De que lado está o seu time?')}</Secao>
+      <Lados role="radiogroup" aria-label={tx('Your side', 'Seu lado')}>
         <Lado type="button" role="radio" aria-checked={meuTime === 'BLUE'} $cor={COR.blue} $ativo={meuTime === 'BLUE'} onClick={() => setMeuTime('BLUE')}>
-          Blue side<small>First pick</small>
+          {tx('Blue side', 'Lado azul')}<small>{tx('First pick', 'Primeiro pick')}</small>
         </Lado>
         <Lado type="button" role="radio" aria-checked={meuTime === 'RED'} $cor={COR.red} $ativo={meuTime === 'RED'} onClick={() => setMeuTime('RED')}>
-          Red side<small>Last pick</small>
+          {tx('Red side', 'Lado vermelho')}<small>{tx('Last pick', 'Último pick')}</small>
         </Lado>
       </Lados>
 
-      <Secao>2. Who is playing? <Muted as="span" style={{ fontWeight: 'normal' }}>(optional)</Muted></Secao>
+      <Secao>{tx('2. Who is playing?', '2. Quem está jogando?')} <Muted as="span" style={{ fontWeight: 'normal' }}>{tx('(optional)', '(opcional)')}</Muted></Secao>
       {erro && (
         <Panel style={{ marginBottom: 10 }}>
-          Could not load teams: {erro}. You can still draft with champions only.{' '}
-          <SmallButton onClick={carregar}>Try again</SmallButton>
+          {tx('Could not load teams:', 'Não deu para carregar os times:')} {erro}. {tx('You can still draft with champions only.', 'Ainda dá para fazer o draft só com campeões.')}{' '}
+          <SmallButton onClick={carregar}>{tx('Try again', 'Tentar de novo')}</SmallButton>
         </Panel>
       )}
-      {!dados && !erro && <Muted>Loading teams…</Muted>}
+      {!dados && !erro && <Muted>{tx('Loading teams…', 'Carregando times…')}</Muted>}
       {dados && (
         <>
           <Cartoes>
-            <EscolhaTime titulo="Your team" lado={nomeLado(corMeu)} cor={corMeu} valor={meu} onChange={setMeu} dados={dados} opcoesTime={opcoesTime} />
-            <EscolhaTime titulo="Opponent" lado={nomeLado(corAdv)} cor={corAdv} valor={adv} onChange={setAdv} dados={dados} opcoesTime={opcoesTime} />
+            <EscolhaTime titulo={tx('Your team', 'Seu time')} lado={nomeLado(corMeu)} cor={corMeu} valor={meu} onChange={setMeu} dados={dados} opcoesTime={opcoesTime} />
+            <EscolhaTime titulo={tx('Opponent', 'Adversário')} lado={nomeLado(corAdv)} cor={corAdv} valor={adv} onChange={setAdv} dados={dados} opcoesTime={opcoesTime} />
           </Cartoes>
           {adv.team && (
             <div style={{ marginTop: 16 }}>
-              <Scout team={adv.team} opponent={meu.team || null} players={limpar(adv).players} title="Preparation" />
+              <Scout team={adv.team} opponent={meu.team || null} players={limpar(adv).players} title={tx('Preparation', 'Preparação')} />
             </div>
           )}
           <Muted style={{ marginTop: 12 }}>
-            Data up to {dados.model.last_date} (patch {dados.model.patch}, {dados.model.n_matches.toLocaleString('en-US')} professional games).
+            {tx('Data up to', 'Dados até')} {dados.model.last_date} (patch {dados.model.patch}, {numero(dados.model.n_matches)} {tx('professional games', 'jogos profissionais')}).
           </Muted>
         </>
       )}

@@ -3,6 +3,7 @@ import { useHistory } from 'react-router-dom'
 import styled from 'styled-components'
 
 import { Button } from 'components/Button'
+import { useT } from 'i18n'
 
 const Pagina = styled.div`
   display: flex;
@@ -72,22 +73,25 @@ const Rodape = styled.p`
 
 export const Home = memo(() => {
   const history = useHistory()
+  const t = useT()
 
   return (
     <Pagina>
       <Titulo>MOBA <span>AID</span></Titulo>
       <Chamada>
-        Practice the League of Legends draft against a model of a real professional team,
-        with a win prediction that explains itself at every pick and ban.
+        {t('Practice the League of Legends draft against a model of a real professional team, '
+          + 'with a win prediction that explains itself at every pick and ban.',
+        'Treine o draft de League of Legends contra um modelo de um time profissional de verdade, '
+          + 'com uma previsão de vitória que se explica a cada pick e ban.')}
       </Chamada>
       <Passos>
-        <Passo><b>1. Fearless</b>Mark the champions already played in the series, if any.</Passo>
-        <Passo><b>2. Side and teams</b>Choose your side and, optionally, the two teams and their players.</Passo>
-        <Passo><b>3. Draft</b>Pick and ban with suggestions, live analysis, opponent scouting and undo.</Passo>
+        <Passo><b>1. Fearless</b>{t('Mark the champions already played in the series, if any.', 'Marque os campeões já jogados na série, se houver.')}</Passo>
+        <Passo><b>{t('2. Side and teams', '2. Lado e times')}</b>{t('Choose your side and, optionally, the two teams and their players.', 'Escolha seu lado e, se quiser, os dois times e os jogadores.')}</Passo>
+        <Passo><b>3. Draft</b>{t('Pick and ban with suggestions, live analysis, opponent scouting and undo.', 'Escolha e bana com sugestões, análise ao vivo, scouting do adversário e desfazer.')}</Passo>
       </Passos>
-      <Button onClick={() => history.push('/fearless')}>Start a draft</Button>
+      <Button onClick={() => history.push('/fearless')}>{t('Start a draft', 'Começar um draft')}</Button>
       <Rodape>
-        Questions and suggestions: <a href="mailto:costa@cos.ufrj.br">costa@cos.ufrj.br</a>
+        {t('Questions and suggestions:', 'Dúvidas e sugestões:')} <a href="mailto:costa@cos.ufrj.br">costa@cos.ufrj.br</a>
       </Rodape>
     </Pagina>
   )

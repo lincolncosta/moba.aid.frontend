@@ -4,6 +4,7 @@ import styled from 'styled-components'
 import { Box } from '../Box'
 import { Button } from '../Button'
 import { Campeao } from '../Campeao'
+import { useT } from 'i18n'
 
 import campeoes from '../../database/champions.json'
 import rotasPorCampeao from '../../database/champion_roles.json'
@@ -16,12 +17,12 @@ import iconeSuporte from '../../assets/rotas/suporte.png'
 // Abas da lista de campeões: todos + uma por rota. As rotas de cada campeão vêm de
 // champion_roles.json (jogos profissionais; ver scripts/build_champion_roles.py).
 const ABAS = [
-  { value: 'all', label: 'All' },
-  { value: 'top', label: 'Top', icone: iconeTopo },
-  { value: 'jng', label: 'Jungle', icone: iconeCacador },
-  { value: 'mid', label: 'Mid', icone: iconeMeio },
-  { value: 'bot', label: 'Bot', icone: iconeAtirador },
-  { value: 'sup', label: 'Support', icone: iconeSuporte },
+  { value: 'all', label: ['All', 'Todos'] },
+  { value: 'top', label: ['Top', 'Top'], icone: iconeTopo },
+  { value: 'jng', label: ['Jungle', 'Jungle'], icone: iconeCacador },
+  { value: 'mid', label: ['Mid', 'Mid'], icone: iconeMeio },
+  { value: 'bot', label: ['Bot', 'Bot'], icone: iconeAtirador },
+  { value: 'sup', label: ['Support', 'Suporte'], icone: iconeSuporte },
 ]
 
 const rotasDo = (campeao) => rotasPorCampeao[campeao.name] || rotasPorCampeao[campeao.alias] || []
@@ -94,7 +95,7 @@ export const PicksBans = ({
   semRodape = false,
   ...props
 }) => {
-
+  const t = useT()
   const [campeaoSelecionadoLocal, setCampeaoSelecionadoLocal] = useState(null)
   const campeaoSelecionado = campeaoSelecionadoProp || campeaoSelecionadoLocal
 
@@ -150,19 +151,19 @@ export const PicksBans = ({
             key={a.value}
             type="button"
             role="tab"
-            title={a.label}
+            title={t(...a.label)}
             aria-selected={aba === a.value}
             $ativa={aba === a.value}
             onClick={() => setAba(a.value)}
           >
             {a.icone && <img src={a.icone} alt="" />}
-            {a.label}
+            {t(...a.label)}
           </Aba>
         ))}
         <Busca
           type="search"
-          aria-label="Search champion"
-          placeholder="Search…"
+          aria-label={t('Search champion', 'Buscar campeão')}
+          placeholder={t('Search…', 'Buscar…')}
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
         />
@@ -181,7 +182,7 @@ export const PicksBans = ({
         }}
       >
         {campeoesDaAba.length === 0 && (
-          <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: 13, padding: 24 }}>No champion matches “{busca}”.</div>
+          <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: 13, padding: 24 }}>{t('No champion matches', 'Nenhum campeão com')} “{busca}”.</div>
         )}
         {campeoesDaAba.map((campeao) => {
           if (campeao.id === -1) return null
@@ -206,7 +207,7 @@ export const PicksBans = ({
             disabled={!campeaoSelecionado || loading}
             onClick={handleConfirmarCampeao}
           >
-            Select champion
+            {t('Select champion', 'Escolher campeão')}
           </Button>
         )}
       </Box>}

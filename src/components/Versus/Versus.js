@@ -2,6 +2,7 @@ import React from 'react'
 import styled from 'styled-components'
 
 import { COR } from 'components/Panel'
+import { getLang, useLang } from 'i18n'
 
 // Linha "frente a frente": o valor aparece do lado do time favorecido e a barra
 // cresce do centro para esse lado. Assim a leitura não depende do sinal nem da cor:
@@ -51,7 +52,7 @@ const Barra = ({ v, escala }) => {
   )
 }
 
-const formatar = (v, casas) => `+${Math.abs(v).toFixed(casas)}`
+const formatar = (v, casas) => `+${Math.abs(v).toLocaleString(getLang() === 'pt' ? 'pt-BR' : 'en-US', { minimumFractionDigits: casas, maximumFractionDigits: casas })}`
 
 // Cabeçalho das colunas: nome de cada time acima da coluna de valores dele.
 export const VersusHeader = ({ blue, red, unidade }) => (
@@ -66,6 +67,7 @@ export const VersusHeader = ({ blue, red, unidade }) => (
 // Com `rotulo` e sem nomes: linha de fator (o rótulo ocupa a esquerda, `nota` a direita).
 // Com `esquerda`/`direita`: confronto de rota (`rotulo` é a rota).
 export const Versus = ({ rotulo, esquerda, direita, nota, v = 0, escala = 10, casas = 1, forte, recuo, children }) => {
+  useLang() // re-renderiza ao trocar o idioma (formato dos números)
   const confronto = esquerda !== undefined || direita !== undefined
   const valor = Math.abs(v) < 0.05 && casas > 0 ? 0 : v
   return (

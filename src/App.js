@@ -12,6 +12,7 @@ import { Box } from 'components/Box'
 import bg from 'assets/background.jpg'
 import { Fearless } from 'pages/Fearless'
 import { Teams } from 'pages/Teams'
+import { LangProvider, LanguageSwitch } from 'i18n'
 
 const BackgroundImage = styled(Box)`
   background-image: url(${bg});
@@ -34,8 +35,10 @@ export default () => {
   })
 
   return (
+    <LangProvider>
     <ThemeProvider theme={theme}>
       <BackgroundImage>
+        <LanguageSwitch />
         <BrowserRouter>
           <Switch>
             <Route path="/" exact>
@@ -55,5 +58,6 @@ export default () => {
         </BrowserRouter>
       </BackgroundImage>
     </ThemeProvider>
+    </LangProvider>
   )
 }

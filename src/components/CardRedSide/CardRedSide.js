@@ -5,6 +5,8 @@ import icon from 'assets/icon.jpeg'
 
 import { Box } from 'components/Box'
 import { Text } from 'components/Text'
+import { ROLE_LABELS } from 'components/Panel'
+import { useT } from 'i18n'
 
 const Image = styled(Box)`
   background-image: url(${(props) => props.img});
@@ -31,6 +33,7 @@ const Card = styled(Box)`
 `
 
 export const CardRedSide = ({ numero, invocador, ativo, jogador, children, ...props }) => {
+  const t = useT()
   const campeaoImg = `https://ddragon.leagueoflegends.com/cdn/${process.env.REACT_APP_LAST_PATCH}/img/champion/${invocador.campeao?.alias}.png`
 
   return (
@@ -38,15 +41,15 @@ export const CardRedSide = ({ numero, invocador, ativo, jogador, children, ...pr
       <Box mr={10} display="flex" flexDirection="column" justifyContent="center" alignItems="flex-end" flex={1}>
         {ativo && (
           <Text mb={3} color="white" fontSize={12}>
-            Picking…
+            {t('Picking…', 'Escolhendo…')}
           </Text>
         )}
         <Text fontWeight={2} color="white" fontSize={16}>
-          {invocador.campeao && !ativo ? invocador.campeao.name : `Pick ${numero}`}
+          {invocador.campeao && !ativo ? invocador.campeao.name : `${t('Pick', 'Pick')} ${numero}`}
         </Text>
         {!!invocador.rota && (
           <Text mt={3} color="white" fontSize={15}>
-            {invocador.rota.label}
+            {ROLE_LABELS[invocador.rota.value] || invocador.rota.label}
           </Text>
         )}
         {jogador && (

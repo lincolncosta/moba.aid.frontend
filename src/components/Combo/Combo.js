@@ -1,6 +1,8 @@
 import React, { useMemo, useRef, useState } from 'react'
 import styled from 'styled-components'
 
+import { useT } from 'i18n'
+
 // Campo com busca: digite para filtrar, setas e Enter para escolher, Esc para fechar.
 // Substitui os <select> com centenas de times e jogadores.
 const Caixa = styled.div`
@@ -80,6 +82,7 @@ const LIMITE = 60
 
 // opcoes: [{ id, label, detalhe }] já na ordem em que devem aparecer sem busca.
 export const Combo = ({ valor, opcoes, onChange, placeholder, rotulo }) => {
+  const t = useT()
   const [aberto, setAberto] = useState(false)
   const [busca, setBusca] = useState('')
   const [indice, setIndice] = useState(0)
@@ -132,11 +135,11 @@ export const Combo = ({ valor, opcoes, onChange, placeholder, rotulo }) => {
         onKeyDown={aoTeclar}
       />
       {selecionada && !aberto && (
-        <Limpar type="button" title="Clear" aria-label={`Clear ${rotulo || ''}`} onClick={() => escolher(null)}>×</Limpar>
+        <Limpar type="button" title={t('Clear', 'Limpar')} aria-label={`${t('Clear', 'Limpar')} ${rotulo || ''}`} onClick={() => escolher(null)}>×</Limpar>
       )}
       {aberto && (
         <Lista role="listbox">
-          {filtradas.length === 0 && <Vazio>No match for “{busca}”</Vazio>}
+          {filtradas.length === 0 && <Vazio>{t('No match for', 'Nada encontrado para')} “{busca}”</Vazio>}
           {filtradas.map((o, i) => (
             <Item
               key={o.id}
@@ -150,7 +153,7 @@ export const Combo = ({ valor, opcoes, onChange, placeholder, rotulo }) => {
               <span>{o.detalhe}</span>
             </Item>
           ))}
-          {filtradas.length === LIMITE && <Vazio>Type to narrow the list…</Vazio>}
+          {filtradas.length === LIMITE && <Vazio>{t('Type to narrow the list…', 'Digite para filtrar a lista…')}</Vazio>}
         </Lista>
       )}
     </Caixa>

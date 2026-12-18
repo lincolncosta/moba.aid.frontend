@@ -1,5 +1,7 @@
 import styled from 'styled-components'
 
+import { getLang } from 'i18n'
+
 // Blocos visuais simples usados pelos painéis de análise, sugestão e preparação.
 export const Panel = styled.div`
   background: rgba(0, 0, 0, 0.75);
@@ -62,16 +64,21 @@ export const SmallButton = styled.button`
   &:disabled { opacity: 0.4; cursor: default; }
 `
 
-export const ROLE_LABELS = { top: 'Top', jng: 'Jungle', mid: 'Mid', bot: 'Bot', sup: 'Support' }
+const ROTAS = {
+  en: { top: 'Top', jng: 'Jungle', mid: 'Mid', bot: 'Bot', sup: 'Support' },
+  pt: { top: 'Top', jng: 'Jungle', mid: 'Mid', bot: 'Bot', sup: 'Suporte' },
+}
+// Nome da rota no idioma atual (quem usa chama useT/useLang e re-renderiza ao trocar o idioma)
+export const ROLE_LABELS = new Proxy({}, { get: (_, k) => ROTAS[getLang()][k] })
 export const ROLES = ['top', 'jng', 'mid', 'bot', 'sup']
 
-export const pp = (v) => `${v > 0 ? '+' : ''}${(v || 0).toFixed(1)} pp`
+export const pp = (v) => { const s = `${v > 0 ? '+' : ''}${(v || 0).toFixed(1)}`; return getLang() === 'pt' ? `${s.replace('.', ',')} pontos` : `${s} points` }
 
 // Cores dos lados e utilitários comuns aos painéis.
 export const COR = { blue: '#4aa8ff', red: '#ff7a4d', gold: '#ffe14d' }
 
 // Pontos de chance de vitória, com sinal e sem a unidade ("+2.0").
-export const pts = (v) => `${v > 0 ? '+' : ''}${(v || 0).toFixed(1)}`
+export const pts = (v) => { const s = `${v > 0 ? '+' : ''}${(v || 0).toFixed(1)}`; return getLang() === 'pt' ? s.replace('.', ',') : s }
 
 export const SectionTitle = styled.div`
   font-weight: bold;

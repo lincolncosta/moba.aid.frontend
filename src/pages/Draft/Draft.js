@@ -19,6 +19,7 @@ import { DraftTimeline } from 'components/DraftTimeline'
 import { Panel, PanelTitle, Muted, SmallButton, Tabs, Tab, pp } from 'components/Panel'
 import { WinBar } from 'components/WinBar'
 import campeoesDataset from 'database/champions.json'
+import { useT, useLang, getLang } from 'i18n'
 
 // Full 20-step draft: Ban Phase 1 (6) → Pick Phase 1 (6) → Ban Phase 2 (4) → Pick Phase 2 (4)
 const DRAFT_SEQUENCE = [
@@ -49,7 +50,7 @@ const RED_BAN_STEPS   = [1, 3, 5, 12, 14]
 const BLUE_PICK_STEPS = [6, 9, 10, 17, 18]
 const RED_PICK_STEPS  = [7, 8, 11, 16, 19]
 
-const ROLE_LABELS = { top: 'Top', jng: 'Jungle', mid: 'Mid', bot: 'Bot', sup: 'Support' }
+const ROLE_LABELS = { top: 'Top', jng: 'Jungle', mid: 'Mid', bot: 'Bot', sup: 'Support' } // rótulo guardado na jogada; a tela traduz pelo value
 
 // The API uses the DDragon alias as champion name for two champions whose display
 // names differ: "Nunu" → "Nunu & Willump", "Renata" → "Renata Glasc".
@@ -59,11 +60,11 @@ const findChampion = (apiName) =>
   campeoesDataset.find(c => c.alias === apiName)
 
 const ROLE_OPTIONS = [
-  { value: 'top', label: 'Top' },
-  { value: 'jng', label: 'Jungle' },
-  { value: 'mid', label: 'Mid' },
-  { value: 'bot', label: 'Bot' },
-  { value: 'sup', label: 'Support' },
+  { value: 'top', label: ['Top', 'Top'] },
+  { value: 'jng', label: ['Jungle', 'Jungle'] },
+  { value: 'mid', label: ['Mid', 'Mid'] },
+  { value: 'bot', label: ['Bot', 'Bot'] },
+  { value: 'sup', label: ['Support', 'Suporte'] },
 ]
 
 const RoleSelect = styled.select`
@@ -176,58 +177,59 @@ const FaixaFearless = styled.div`
 `
 
 const mensagemDeErro = (err) =>
-  err?.response?.data?.error || err?.message || 'Unknown error'
+  err?.response?.data?.error || err?.message || (getLang() === 'pt' ? 'Erro desconhecido' : 'Unknown error')
 
-function getPhaseLabel(step) {
-  if (step < 6)  return 'Ban Phase 1'
-  if (step < 12) return 'Pick Phase 1'
-  if (step < 16) return 'Ban Phase 2'
-  if (step < 20) return 'Pick Phase 2'
-  return 'Draft Complete'
+function getPhaseLabel(step, t) {
+  if (step < 6)  return t('Ban Phase 1', 'Fase de bans 1')
+  if (step < 12) return t('Pick Phase 1', 'Fase de picks 1')
+  if (step < 16) return t('Ban Phase 2', 'Fase de bans 2')
+  if (step < 20) return t('Pick Phase 2', 'Fase de picks 2')
+  return t('Draft Complete', 'Draft completo')
 }
 
 // Rótulo curto de uma ação: "Blue ban 2", "Red pick 3" (picks numerados por lado)
-function rotuloDaAcao(i) {
+function rotuloDaAcao(i, t) {
   const { phase, team } = DRAFT_SEQUENCE[i]
   const k = DRAFT_SEQUENCE.slice(0, i + 1).filter(p => p.phase === phase && p.team === team).length
-  return `${team === 'BLUE' ? 'Blue' : 'Red'} ${phase} ${k}`
+  return t(`${team === 'BLUE' ? 'Blue' : 'Red'} ${phase} ${k}`, `${phase} ${k} do ${team === 'BLUE' ? 'azul' : 'vermelho'}`)
 }
 
 // Compara a linha atual com a linha salva (antes de voltar no tempo), do ponto de vista do usuário
 const ComparacaoDeLinhas = ({ salva, atual, divergencia, meuTime, onTrocar }) => {
+  const t = useT()
   const minha = (pBlue) => (pBlue == null ? null : meuTime === 'BLUE' ? pBlue : 1 - pBlue)
   const pSalva = minha(salva.pBlue)
   const pAtual = minha(atual.pBlue)
-  const pct = (p) => (p == null ? '…' : `${Math.round(p * 1000) / 10}%`)
+  const pct = (p) => (p == null ? '…' : `${(Math.round(p * 1000) / 10).toLocaleString(getLang() === 'pt' ? 'pt-BR' : 'en-US')}%`)
   const delta = pSalva != null && pAtual != null ? (pAtual - pSalva) * 100 : null
   const antes = divergencia >= 0 ? salva.acoes[divergencia]?.champion : null
   const depois = divergencia >= 0 ? atual.acoes[divergencia]?.champion : null
 
   return (
     <Panel>
-      <div style={{ fontWeight: 'bold', fontSize: 15, marginBottom: 6, color: '#ffe14d' }}>What if: this line vs. the previous one</div>
+      <div style={{ fontWeight: 'bold', fontSize: 15, marginBottom: 6, color: '#ffe14d' }}>{t('What if: this line vs. the previous one', 'E se: esta linha contra a anterior')}</div>
       {antes && depois && (
         <Muted style={{ marginBottom: 6 }}>
-          Changed at {rotuloDaAcao(divergencia)}: {antes.name} → {depois.name}
+          {t('Changed at', 'Mudou em')} {rotuloDaAcao(divergencia, t)}: {antes.name} → {depois.name}
         </Muted>
       )}
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-        <span>Previous line ({salva.acoes.length}/20 actions)</span>
+        <span>{t('Previous line', 'Linha anterior')} ({salva.acoes.length}/20 {t('actions', 'ações')})</span>
         <b>{pct(pSalva)}</b>
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-        <span>This line ({atual.acoes.length}/20 actions)</span>
+        <span>{t('This line', 'Esta linha')} ({atual.acoes.length}/20 {t('actions', 'ações')})</span>
         <b>{pct(pAtual)}</b>
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 4 }}>
-        <span>Change in your win chance</span>
+        <span>{t('Change in your win chance', 'Mudança na sua chance de vitória')}</span>
         <b style={{ color: delta == null ? 'white' : delta >= 0 ? '#6fdc6f' : '#ff7a4d' }}>{delta == null ? '…' : pp(delta)}</b>
       </div>
       {salva.acoes.length !== atual.acoes.length && (
-        <Muted style={{ marginTop: 4 }}>The lines are at different points of the draft, so the numbers are not fully comparable yet.</Muted>
+        <Muted style={{ marginTop: 4 }}>{t('The lines are at different points of the draft, so the numbers are not fully comparable yet.', 'As linhas estão em pontos diferentes do draft, então os números ainda não são totalmente comparáveis.')}</Muted>
       )}
       <div style={{ marginTop: 8 }}>
-        <SmallButton onClick={onTrocar}>Switch to the previous line</SmallButton>
+        <SmallButton onClick={onTrocar}>{t('Switch to the previous line', 'Trocar para a linha anterior')}</SmallButton>
       </div>
     </Panel>
   )
@@ -342,6 +344,8 @@ function draftReducer(state, action) {
 
 export const Draft = memo(() => {
   const history = useHistory()
+  const t = useT()
+  const lang = useLang()
   const meuTime = history.location.state?.meuTime
   // Campeões marcados na etapa Fearless (antes da escolha do lado)
   const fearlessChampions = history.location.state?.fearless || []
@@ -383,7 +387,7 @@ export const Draft = memo(() => {
   // dos jogadores); sem time, cai em "Blue Side"/"Red Side".
   const analise = predicaoAtual || predicao
   const nomeDoTime = (lado) =>
-    nomes[lado]?.team || analise?.teams?.[lado]?.name || (lado === 'blue' ? 'Blue Side' : 'Red Side')
+    nomes[lado]?.team || analise?.teams?.[lado]?.name || (lado === 'blue' ? t('Blue Side', 'Lado azul') : t('Red Side', 'Lado vermelho'))
   const temNome = (lado) => Boolean(nomes[lado]?.team || analise?.teams?.[lado]?.name)
   // Jogador da rota de um pick (rota escolhida pelo usuário ou dada pelo adversário)
   const jogadorDoPick = (lado, i, invocador) => {
@@ -397,7 +401,7 @@ export const Draft = memo(() => {
         {nomeDoTime(lado)}
       </Text>
       <Text fontSize={13} style={{ opacity: 0.85, color: lado === 'blue' ? '#4aa8ff' : '#ff7a4d' }}>
-        {temNome(lado) ? `${lado === 'blue' ? 'Blue' : 'Red'} side · ` : ''}{lado === userSide ? 'Your team' : 'Opponent'}
+        {temNome(lado) ? `${lado === 'blue' ? t('Blue side', 'Lado azul') : t('Red side', 'Lado vermelho')} · ` : ''}{lado === userSide ? t('Your team', 'Seu time') : t('Opponent', 'Adversário')}
       </Text>
     </Box>
   )
@@ -434,6 +438,17 @@ export const Draft = memo(() => {
       fearless: fearlessChampions.map(c => c.name),
     }
   }, [lados, bluePicks, redPicks, blueBans, redBans, userRoles, meuTime, fearlessChampions])
+
+  // Ordem do draft para a leitura em texto (quem escolheu às cegas, quem respondeu, pares expostos)
+  const ordemApi = useCallback(() => acoes.map((a, i) => {
+    const { phase, team } = DRAFT_SEQUENCE[i]
+    let role = null
+    if (phase === 'pick') {
+      if (team === meuTime) role = userRoles[(team === 'BLUE' ? BLUE_PICK_STEPS : RED_PICK_STEPS).indexOf(i)] || null
+      else role = a.rota?.value || null
+    }
+    return { side: team === 'BLUE' ? 'blue' : 'red', kind: phase, champion: a.champion.name, role }
+  }), [acoes, userRoles, meuTime])
 
   // ── Record a step and advance ─────────────────────────────────────────────
   const confirmarPasso = useCallback((champion, rota = null) => {
@@ -508,7 +523,7 @@ export const Draft = memo(() => {
       if (minhaGeracao !== geracao.current) return // o usuário voltou no tempo enquanto o modelo pensava
       const campeao = findChampion(jogada.champion)
       if (!campeao) {
-        setErro(`The opponent chose "${jogada.champion}", which is missing from the local champion list.`)
+        setErro(t(`The opponent chose "${jogada.champion}", which is missing from the local champion list.`, `O adversário escolheu "${jogada.champion}", que não está na lista local de campeões.`))
         setSolicitacaoPendente(false)
         return
       }
@@ -516,12 +531,12 @@ export const Draft = memo(() => {
       confirmarPasso(campeao, rota)
     } catch (err) {
       if (minhaGeracao !== geracao.current) return
-      setErro(`The opponent could not make its move: ${mensagemDeErro(err)}`)
+      setErro(t(`The opponent could not make its move: ${mensagemDeErro(err)}`, `O adversário não conseguiu jogar: ${mensagemDeErro(err)}`))
       setSolicitacaoPendente(false)
     } finally {
       if (minhaGeracao === geracao.current) setLoading(false)
     }
-  }, [solicitacaoPendente, erro, step, aiSide, estadoApi, confirmarPasso])
+  }, [solicitacaoPendente, erro, step, aiSide, estadoApi, confirmarPasso, t])
 
   useEffect(() => {
     if (adversarioAutomatico && !erro && !isDraftComplete && isAITurn && !solicitacaoPendente && !loading) {
@@ -540,21 +555,21 @@ export const Draft = memo(() => {
       .catch((err) => { if (ativo) setSugestao(null); console.warn('suggest', mensagemDeErro(err)) })
       .finally(() => { if (ativo) setCarregandoSugestao(false) })
     return () => { ativo = false }
-  }, [acoes, isAITurn]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [acoes, isAITurn, lang]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Análise ao vivo: previsão explicada a cada passo e a cada troca de rota ──
   useEffect(() => {
     if (!meuTime) return
     const st = estadoApi()
     let ativo = true
-    getPredicao({ blue: st.blue, red: st.red })
+    getPredicao({ blue: st.blue, red: st.red, order: ordemApi() })
       .then((r) => {
         setPrevisoes(prev => ({ ...prev, [chave]: r.p_blue }))
         if (ativo) setPredicao({ ...r, chave })
       })
-      .catch((err) => { if (ativo) setErro(`Could not analyse the draft: ${mensagemDeErro(err)}`) })
+      .catch((err) => { if (ativo) setErro(t(`Could not analyse the draft: ${mensagemDeErro(err)}`, `Não deu para analisar o draft: ${mensagemDeErro(err)}`)) })
     return () => { ativo = false }
-  }, [chave]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [chave, lang]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const usarSugestao = (s) => {
     const campeao = findChampion(s.champion)
@@ -572,7 +587,7 @@ export const Draft = memo(() => {
     <Box display="flex" flexDirection="column" alignItems="center" my={5} p={5}
       style={{ backgroundColor: 'rgba(160, 0, 0, 0.8)', borderRadius: 8 }}>
       <Text fontSize={16} color="textColor" mb={3}>{erro}</Text>
-      <Button height={35} onClick={tentarNovamente}>Try again</Button>
+      <Button height={35} onClick={tentarNovamente}>{t('Try again', 'Tentar de novo')}</Button>
     </Box>
   )
 
@@ -587,15 +602,15 @@ export const Draft = memo(() => {
       <Cabecalho>
         <Box display="flex" justifyContent="center" alignItems="center" mb={4} style={{ gap: 12 }}>
           <Text fontWeight={3} fontSize={20} color="textColor">
-            {getPhaseLabel(step)}
+            {getPhaseLabel(step, t)}
           </Text>
           {!isDraftComplete && (
             <Text fontSize={14} color="textColor" style={{ opacity: 0.75 }}>
-              step {step + 1} of 20 · {currentTeam === meuTime ? 'your turn' : adversarioAutomatico ? 'opponent thinking…' : 'opponent paused: pick for them'}
+              {t(`step ${step + 1} of 20`, `passo ${step + 1} de 20`)} · {currentTeam === meuTime ? t('your turn', 'sua vez') : adversarioAutomatico ? t('opponent thinking…', 'adversário pensando…') : t('opponent paused: pick for them', 'adversário pausado: escolha por ele')}
             </Text>
           )}
           {isDraftComplete && (
-            <Button height={30} onClick={() => history.push('/')}>New draft</Button>
+            <Button height={30} onClick={() => history.push('/')}>{t('New draft', 'Novo draft')}</Button>
           )}
         </Box>
         <WinBar dados={predicaoAtual || predicao} meuLado={userSide} />
@@ -608,7 +623,7 @@ export const Draft = memo(() => {
           sequencia={DRAFT_SEQUENCE}
           acoes={acoes}
           fantasmas={podeRefazer ? linhaRefazer.acoes.slice(acoes.length) : []}
-          nomes={{ BLUE: temNome('blue') ? nomeDoTime('blue') : 'Blue', RED: temNome('red') ? nomeDoTime('red') : 'Red' }}
+          nomes={{ BLUE: temNome('blue') ? nomeDoTime('blue') : t('Blue', 'Azul'), RED: temNome('red') ? nomeDoTime('red') : t('Red', 'Vermelho') }}
           onIrPara={irPara}
           onDesfazer={desfazer}
           onRefazer={refazer}
@@ -620,11 +635,11 @@ export const Draft = memo(() => {
         <Box mb={5}>
           <Panel style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <span>
-              Opponent's turn. The opponent is paused because you went back: choose their champion below
-              to test a different line, or let the model decide.
+              {t("Opponent's turn. The opponent is paused because you went back: choose their champion below to test a different line, or let the model decide.",
+                'Vez do adversário. Ele está pausado porque você voltou: escolha o campeão dele abaixo para testar outra linha, ou deixe o modelo decidir.')}
             </span>
-            <SmallButton onClick={chamarIA} disabled={loading || solicitacaoPendente}>Let the model choose this one</SmallButton>
-            <SmallButton primary onClick={() => setAdversarioAutomatico(true)}>Resume automatic opponent</SmallButton>
+            <SmallButton onClick={chamarIA} disabled={loading || solicitacaoPendente}>{t('Let the model choose this one', 'Deixar o modelo escolher este')}</SmallButton>
+            <SmallButton primary onClick={() => setAdversarioAutomatico(true)}>{t('Resume automatic opponent', 'Voltar ao adversário automático')}</SmallButton>
           </Panel>
         </Box>
       )}
@@ -654,10 +669,10 @@ export const Draft = memo(() => {
                     value={userRoles[i] || ''}
                     onChange={(e) => dispatch({ type: 'SET_ROLE', slot: i, role: e.target.value || null })}
                   >
-                    <option value="">Role…</option>
+                    <option value="">{t('Role…', 'Rota…')}</option>
                     {ROLE_OPTIONS.map(({ value, label }) => (
                       <option key={value} value={value} disabled={userRoles.includes(value) && userRoles[i] !== value}>
-                        {label}
+                        {t(...label)}
                       </option>
                     ))}
                   </RoleSelect>
@@ -680,7 +695,7 @@ export const Draft = memo(() => {
 
           {fearlessChampions.length > 0 && (
             <FaixaFearless>
-              <span style={{ opacity: 0.75 }}>Fearless (unavailable):</span>
+              <span style={{ opacity: 0.75 }}>{t('Fearless (unavailable):', 'Fearless (indisponíveis):')}</span>
               {fearlessChampions.map((campeao) => (
                 <CampeaoBanido key={campeao.id} compacto campeao={campeao} />
               ))}
@@ -711,10 +726,10 @@ export const Draft = memo(() => {
                     value={userRoles[i] || ''}
                     onChange={(e) => dispatch({ type: 'SET_ROLE', slot: i, role: e.target.value || null })}
                   >
-                    <option value="">Role…</option>
+                    <option value="">{t('Role…', 'Rota…')}</option>
                     {ROLE_OPTIONS.map(({ value, label }) => (
                       <option key={value} value={value} disabled={userRoles.includes(value) && userRoles[i] !== value}>
-                        {label}
+                        {t(...label)}
                       </option>
                     ))}
                   </RoleSelect>
@@ -728,13 +743,13 @@ export const Draft = memo(() => {
         <Lateral>
           <Tabs role="tablist">
             {!isDraftComplete && (
-              <Tab role="tab" ativo={abaAtiva === 'sugestoes'} onClick={() => setAba('sugestoes')}>Suggestions</Tab>
+              <Tab role="tab" ativo={abaAtiva === 'sugestoes'} onClick={() => setAba('sugestoes')}>{t('Suggestions', 'Sugestões')}</Tab>
             )}
             <Tab role="tab" ativo={abaAtiva === 'analise'} onClick={() => setAba('analise')}>
-              {isDraftComplete ? 'Prediction' : 'Analysis'}
+              {isDraftComplete ? t('Prediction', 'Previsão') : t('Analysis', 'Análise')}
             </Tab>
             {temScout && (
-              <Tab role="tab" ativo={abaAtiva === 'scout'} onClick={() => setAba('scout')}>Opponent scouting</Tab>
+              <Tab role="tab" ativo={abaAtiva === 'scout'} onClick={() => setAba('scout')}>{t('Opponent scouting', 'Scouting do adversário')}</Tab>
             )}
           </Tabs>
           <ConteudoLateral>
@@ -753,11 +768,11 @@ export const Draft = memo(() => {
             {abaAtiva === 'sugestoes' && (
               isAITurn ? (
                 <Panel>
-                  <PanelTitle>Suggestions</PanelTitle>
+                  <PanelTitle>{t('Suggestions', 'Sugestões')}</PanelTitle>
                   <Muted>
                     {adversarioAutomatico
-                      ? 'The opponent is choosing. Suggestions come back on your turn.'
-                      : "Opponent's turn (paused). Choose their champion in the list; suggestions come back on your turn."}
+                      ? t('The opponent is choosing. Suggestions come back on your turn.', 'O adversário está escolhendo. As sugestões voltam na sua vez.')
+                      : t("Opponent's turn (paused). Choose their champion in the list; suggestions come back on your turn.", 'Vez do adversário (pausado). Escolha o campeão dele na lista; as sugestões voltam na sua vez.')}
                   </Muted>
                 </Panel>
               ) : (

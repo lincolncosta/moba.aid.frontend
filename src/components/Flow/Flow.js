@@ -2,9 +2,11 @@ import React from 'react'
 import styled from 'styled-components'
 import { useHistory } from 'react-router-dom'
 
+import { useT } from 'i18n'
+
 // Moldura comum das telas antes do draft: marca, etapas do fluxo, título, conteúdo
 // e uma barra de ações fixa embaixo (o botão principal fica sempre no mesmo lugar).
-const ETAPAS = ['Fearless', 'Side and teams', 'Draft']
+const ETAPAS = [['Fearless', 'Fearless'], ['Side and teams', 'Lado e times'], ['Draft', 'Draft']]
 
 const Pagina = styled.div`
   display: flex;
@@ -121,25 +123,29 @@ const Acoes = styled.footer`
   }
 `
 
-export const Etapas = ({ atual }) => (
-  <Lista aria-label="Steps">
-    {ETAPAS.map((nome, i) => (
+export const Etapas = ({ atual }) => {
+  const t = useT()
+  return (
+  <Lista aria-label={t('Steps', 'Etapas')}>
+    {ETAPAS.map(([en, pt], i) => [t(en, pt), i]).map(([nome, i]) => (
       <Etapa key={nome} $estado={i === atual ? 'atual' : i < atual ? 'feita' : 'futura'} aria-current={i === atual ? 'step' : undefined}>
         <span>{i < atual ? '✓' : i + 1}</span>
         <span>{nome}</span>
       </Etapa>
     ))}
   </Lista>
-)
+  )
+}
 
 // etapa: índice em ETAPAS; fixa: a página ocupa a tela e só o conteúdo rola por dentro;
 // acoesEsquerda / acoes: botões da barra inferior (secundários à esquerda, principal à direita).
 export const TelaDeFluxo = ({ etapa, titulo, subtitulo, largura = 1100, fixa, acoesEsquerda, acoes, children }) => {
   const history = useHistory()
+  const t = useT()
   return (
     <Pagina $fixa={fixa}>
       <Topo>
-        <Marca type="button" title="Back to the start" onClick={() => history.push('/')}>MOBA AID</Marca>
+        <Marca type="button" title={t('Back to the start', 'Voltar ao início')} onClick={() => history.push('/')}>MOBA AID</Marca>
         <Etapas atual={etapa} />
         <span style={{ width: 90 }} />
       </Topo>

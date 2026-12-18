@@ -2,6 +2,7 @@ import React from 'react'
 import styled from 'styled-components'
 
 import { COR } from 'components/Panel'
+import { useT } from 'i18n'
 
 const Linha = styled.div`
   display: grid;
@@ -46,12 +47,14 @@ const Trilho = styled.div`
 
 // Previsão sempre visível no topo do draft: chance de vitória de cada time, com o nome do time.
 export const WinBar = ({ dados, meuLado }) => {
-  const nome = (lado) => dados?.teams?.[lado]?.name || (lado === 'blue' ? 'Blue side' : 'Red side')
-  const voce = (lado) => (meuLado === lado ? ' (you)' : '')
+  const t = useT()
+  const nome = (lado) => dados?.teams?.[lado]?.name || (lado === 'blue' ? t('Blue side', 'Lado azul') : t('Red side', 'Lado vermelho'))
+  const voce = (lado) => (meuLado === lado ? t(' (you)', ' (você)') : '')
+  const conf = { high: t('high', 'alta'), medium: t('medium', 'média'), low: t('low', 'baixa') }
   const pBlue = dados ? dados.p_blue : 0.5
   const azul = Math.round(pBlue * 100)
   return (
-    <Linha aria-label="Win probability">
+    <Linha aria-label={t('Win probability', 'Chance de vitória')}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'flex-end', gap: 10, minWidth: 0, color: COR.blue }}>
         <Nome title={nome('blue')}>{nome('blue')}{voce('blue')}</Nome>
         <Pct>{dados ? `${azul}%` : '–'}</Pct>
@@ -62,7 +65,7 @@ export const WinBar = ({ dados, meuLado }) => {
           <div style={{ flex: 1, background: COR.red }} />
         </Trilho>
         <div style={{ textAlign: 'center', fontSize: 11, opacity: 0.7, marginTop: 3 }}>
-          {dados ? `win chance · model confidence: ${dados.confidence}` : 'win chance'}
+          {dados ? t(`win chance · model confidence: ${conf[dados.confidence] || dados.confidence}`, `chance de vitória · confiança do modelo: ${conf[dados.confidence] || dados.confidence}`) : t('win chance', 'chance de vitória')}
         </div>
       </div>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, minWidth: 0, color: COR.red }}>

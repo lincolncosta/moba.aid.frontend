@@ -2,6 +2,7 @@ import React from 'react'
 import styled, { css } from 'styled-components'
 
 import { Box } from '../Box'
+import { useT } from 'i18n'
 
 import ban from 'assets/ban.png'
 
@@ -79,6 +80,7 @@ const Compacto = styled.div`
 `
 
 export const CampeaoBanido = ({ campeao, ativo, color, compacto, ...props }) => {
+  const t = useT()
   const img = `https://ddragon.leagueoflegends.com/cdn/${process.env.REACT_APP_LAST_PATCH}/img/champion/${campeao?.alias}.png`
 
   if (compacto) {
@@ -86,7 +88,7 @@ export const CampeaoBanido = ({ campeao, ativo, color, compacto, ...props }) => 
       <Compacto
         ativo={ativo}
         preenchido={!!campeao}
-        title={campeao ? `Banned: ${campeao.name}` : ativo ? 'Banning now' : 'Ban slot'}
+        title={campeao ? `${t('Banned', 'Banido')}: ${campeao.name}` : ativo ? t('Banning now', 'Banindo agora') : t('Ban slot', 'Vaga de ban')}
         style={campeao ? { backgroundImage: `url(${img})` } : undefined}
       />
     )
