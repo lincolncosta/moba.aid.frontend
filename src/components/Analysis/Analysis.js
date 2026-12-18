@@ -91,6 +91,7 @@ export const Analysis = ({ dados, final, meuLado }) => {
               direita={dados.draft_lanes.find((d) => d.role === l.role)?.red} v={l.gold_diff_15} escala={escalaOuro} casas={0} />
           ))}
           <Muted>Expected gold lead at 15 min. Typical error per lane: ±{dados.lanes.lanes[0]?.typical_error} gold, so small leads mean an even lane.</Muted>
+          {dados.lanes.solo_queue && <Muted style={{ marginTop: 4 }}>{dados.lanes.solo_queue.note}</Muted>}
           {parRotas.length > 0 && (
             <>
               <SectionTitle>Past the bar for an even game (PAR)</SectionTitle>
