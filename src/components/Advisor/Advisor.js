@@ -47,6 +47,32 @@ const Alvos = ({ alvos }) =>
     </span>
   ) : null
 
+// Valor às cegas: quanto as escolhas que o adversário ainda vai fazer devem tirar deste campeão (counters).
+// Informativo: no desenvolvimento, usar isso para reordenar o top-3 não aumentou a vitória.
+const AsCegas = ({ b }) => {
+  if (!b) return null
+  if (b.label === 'safe_blind') return <Tag>{b.lane_open ? 'safe blind' : 'safe vs. their last picks'}</Tag>
+  const quem = (b.lane_threats && b.lane_threats.length ? b.lane_threats : b.threats || []).slice(0, 3).join(', ')
+  return (
+    <Tag tone="warn">
+      {b.label === 'save_for_counter' ? 'better as a counter' : 'exposed'}: {Math.abs(b.risk_pp).toFixed(1)} points at risk{quem ? ` (${quem})` : ''}
+    </Tag>
+  )
+}
+
+const OrdemAsCegas = ({ ordem }) => {
+  if (!ordem || !ordem.roles) return null
+  const guardar = ordem.roles.filter((r) => r.advice === 'keep_for_later')
+  if (!guardar.length) return null
+  const agora = ordem.roles.filter((r) => r.advice === 'blind_now')
+  return (
+    <Muted style={{ marginTop: 4 }}>
+      Blind order: safe to pick now {agora.map((r) => ROLE_LABELS[r.role] || r.role).join(', ') || '—'}; leave for later{' '}
+      {guardar.map((r) => `${ROLE_LABELS[r.role] || r.role} (${Math.abs(r.risk_pp).toFixed(1)} at risk)`).join(', ')}
+    </Muted>
+  )
+}
+
 const pct = (x) => (x < 0.01 ? '<1' : Math.round(x * 100))
 
 // Os 3 primeiros picks (com a promessa calibrada contra a escolha típica de um profissional),
@@ -102,6 +128,7 @@ export const Advisor = ({ dados, carregando, onUsar, desabilitado }) => {
             <div>
               {s.pick_first && <Tag tone="blue">pick first</Tag>}
               {s.uncertain && <Tag tone="warn">jungle: uncertain</Tag>}
+              {!ban && <AsCegas b={s.blind} />}
               {!ban && <Alvos alvos={s.counter_targets} />}
               {!ban && <Faixa s={s} />}
             </div>
@@ -115,6 +142,7 @@ export const Advisor = ({ dados, carregando, onUsar, desabilitado }) => {
       {!ban && dados.typical_pick && (
         <Muted>Most likely pro pick here: {dados.typical_pick.champion} ({Math.round(dados.typical_pick.probability * 100)}%)</Muted>
       )}
+      {!ban && <OrdemAsCegas ordem={dados.blind_order} />}
 
       {!ban && plano && plano.method === 'piKL' && (
         <div style={{ marginTop: 8 }}>
