@@ -27,6 +27,8 @@ export const Analysis = ({ dados, final, meuLado }) => {
   // PAR: só as rotas com os dois campeões e amostra suficiente (status vem da API)
   const parRotas = (dados.par?.lanes || []).filter((l) => l.status !== 'unavailable')
   const escalaPar = Math.max(300, ...parRotas.map((l) => Math.abs(l.margin15 || 0)))
+  // Condição de vitória do time (bloco par.team da API): quanto ouro dá para perder e ainda ser 50%
+  const time = dados.par?.team
   const refAzul = Math.round(reference.p_blue * 100)
   const azul = Math.round(dados.p_blue * 100)
   const confrontos = (lado) => dados.counters.filter((c) => c.favors === lado)
@@ -51,6 +53,32 @@ export const Analysis = ({ dados, final, meuLado }) => {
       </div>
       {!dados.draft_in_range && (
         <div style={{ marginTop: 4 }}><Tag tone="warn">Draft edge beyond 95% of real drafts: the model is extrapolating</Tag></div>
+      )}
+
+      {time && time.status !== 'unavailable' && (
+        <div style={{ marginTop: 12, padding: 8, border: '1px solid rgba(255, 255, 255, 0.15)', borderRadius: 6 }}>
+          <SectionTitle style={{ marginTop: 0 }}>
+            Win condition {time.status === 'exploratory' && <Tag>few games</Tag>}
+          </SectionTitle>
+          <div style={{ fontWeight: 'bold', marginBottom: 4 }}>{time.headline}</div>
+          <ul style={{ margin: '0 0 6px', paddingLeft: 18 }}>
+            {time.sentences.map((t) => <li key={t} style={{ marginBottom: 3 }}>{t}</li>)}
+          </ul>
+          <Muted>{nome('blue')} win chance at 15 min, by {nome('blue')}'s team gold lead</Muted>
+          <div style={{ display: 'flex', gap: 2, marginTop: 3, fontSize: 11, textAlign: 'center' }}>
+            {time.curve15.map((c) => {
+              const pAzul = Math.round(c.p_blue * 100)
+              return (
+                <div key={c.gold} style={{ flex: 1, padding: '2px 0', borderRadius: 3,
+                  background: pAzul >= 50 ? 'rgba(74, 168, 255, 0.18)' : 'rgba(255, 122, 77, 0.18)' }}>
+                  <div style={{ opacity: 0.7 }}>{c.gold === 0 ? 'even' : `${c.gold > 0 ? '+' : '−'}${Math.abs(c.gold) / 1000}k`}</div>
+                  <div style={{ fontWeight: 'bold', color: COR[pAzul >= 50 ? 'blue' : 'red'] }}>{pAzul}%</div>
+                </div>
+              )
+            })}
+          </div>
+          <Muted style={{ marginTop: 4 }}>{time.note}</Muted>
+        </div>
       )}
 
       <SectionTitle>Players, lane by lane</SectionTitle>
