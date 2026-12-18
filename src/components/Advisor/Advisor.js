@@ -49,6 +49,28 @@ const Alvos = ({ alvos }) =>
 
 const pct = (x) => (x < 0.01 ? '<1' : Math.round(x * 100))
 
+// Aviso de par (bot duo, jungle + mid): parceiros preferidos ainda livres e o risco de o adversário
+// tirá-los antes do nosso próximo pick (modelo do adversário com o termo de par).
+const Par = ({ par, campeao }) => {
+  if (!par || !par.strong) return null
+  const livres = par.partners.filter((p) => p.available)
+  if (!livres.length) return <Muted><Tag tone="warn">pair</Tag> {campeao}'s usual {ROLE_LABELS[par.partner_role] || par.partner_role} partners are gone</Muted>
+  const nomes = livres.slice(0, 3).map((p) => p.champion).join(', ')
+  if (par.safe) {
+    return <Muted><Tag tone="blue">pair</Tag> Usually played with {nomes}. You pick again right away: lock the partner next.</Muted>
+  }
+  const a = par.opponent_actions_before_next_pick
+  const acoes = [a.bans ? `${a.bans} ban${a.bans > 1 ? 's' : ''}` : null, a.picks ? `${a.picks} pick${a.picks > 1 ? 's' : ''}` : null].filter(Boolean).join(' and ')
+  const top = livres[0]
+  return (
+    <Muted>
+      <Tag tone="warn">exposes the pair</Tag> Usually played with {nomes}. They get {acoes} before your next pick:
+      {' '}{pct(top.risk)}% chance they take {top.champion}{livres.length > 1 ? `, ${pct(par.risk_lose_all)}% they take all of them` : ''}.
+      {' '}Safer: pick the {ROLE_LABELS[par.partner_role] || par.partner_role} first or both in the same turn.
+    </Muted>
+  )
+}
+
 // Os 3 primeiros picks (com a promessa calibrada contra a escolha típica de um profissional),
 // os 3 primeiros bans (chance de o adversário escolher x ganho que daria a ele) e o plano piKL.
 export const Advisor = ({ dados, carregando, onUsar, desabilitado }) => {
@@ -86,6 +108,11 @@ export const Advisor = ({ dados, carregando, onUsar, desabilitado }) => {
                 <Muted>
                   Worth {pts(s.threat_pp)} points to them if they get it · banning it takes about {pts(s.avoided_pp)} from them on average
                 </Muted>
+                {s.pair_target && (
+                  <Muted>
+                    <Tag tone="blue">breaks their pair</Tag> They picked {s.pair_target.exposed} without its {ROLE_LABELS[s.pair_target.role] || s.pair_target.role}; {s.champion} is its usual partner
+                  </Muted>
+                )}
               </>
             ) : (
               <>
@@ -97,6 +124,7 @@ export const Advisor = ({ dados, carregando, onUsar, desabilitado }) => {
                   {s.player_games !== null && s.player_games !== undefined ? ` · ${s.player ? `${s.player}: ` : ''}${s.player_games} pro games on it` : ''}
                   {s.pro_probability !== undefined ? ` · pros pick it here ${pct(s.pro_probability)}% of the time` : ''}
                 </Muted>
+                <Par par={s.pair} campeao={s.champion} />
               </>
             )}
             <div>
