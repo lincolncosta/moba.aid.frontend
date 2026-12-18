@@ -46,7 +46,8 @@ const Trilho = styled.div`
 `
 
 // Previsão sempre visível no topo do draft: chance de vitória de cada time, com o nome do time.
-export const WinBar = ({ dados, meuLado }) => {
+// `previa`: nome do campeão em prévia; a barra mostra o estado com ele, ainda não confirmado.
+export const WinBar = ({ dados, meuLado, previa }) => {
   const t = useT()
   const nome = (lado) => dados?.teams?.[lado]?.name || (lado === 'blue' ? t('Blue side', 'Lado azul') : t('Red side', 'Lado vermelho'))
   const voce = (lado) => (meuLado === lado ? t(' (you)', ' (você)') : '')
@@ -64,6 +65,11 @@ export const WinBar = ({ dados, meuLado }) => {
           <div style={{ width: `${pBlue * 100}%`, background: COR.blue, transition: 'width 0.4s ease' }} />
           <div style={{ flex: 1, background: COR.red }} />
         </Trilho>
+        {previa && (
+          <div style={{ textAlign: 'center', fontSize: 12, fontWeight: 'bold', color: COR.gold, marginTop: 3 }}>
+            {t(`Preview with ${previa} (not confirmed)`, `Prévia com ${previa} (não confirmado)`)}
+          </div>
+        )}
         <div style={{ textAlign: 'center', fontSize: 11, opacity: 0.7, marginTop: 3 }}>
           {dados ? t(`win chance · model confidence: ${conf[dados.confidence] || dados.confidence}`, `chance de vitória · confiança do modelo: ${conf[dados.confidence] || dados.confidence}`) : t('win chance', 'chance de vitória')}
         </div>

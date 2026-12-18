@@ -79,7 +79,8 @@ const Compacto = styled.div`
     `}
 `
 
-export const CampeaoBanido = ({ campeao, ativo, color, compacto, ...props }) => {
+// `previa`: ban ainda em teste (não confirmado): ícone translúcido, sem o risco
+export const CampeaoBanido = ({ campeao, ativo, previa, color, compacto, ...props }) => {
   const t = useT()
   const img = `https://ddragon.leagueoflegends.com/cdn/${process.env.REACT_APP_LAST_PATCH}/img/champion/${campeao?.alias}.png`
 
@@ -87,9 +88,9 @@ export const CampeaoBanido = ({ campeao, ativo, color, compacto, ...props }) => 
     return (
       <Compacto
         ativo={ativo}
-        preenchido={!!campeao}
-        title={campeao ? `${t('Banned', 'Banido')}: ${campeao.name}` : ativo ? t('Banning now', 'Banindo agora') : t('Ban slot', 'Vaga de ban')}
-        style={campeao ? { backgroundImage: `url(${img})` } : undefined}
+        preenchido={!!campeao && !previa}
+        title={campeao && previa ? `${t('Ban preview', 'Prévia do ban')}: ${campeao.name}` : campeao ? `${t('Banned', 'Banido')}: ${campeao.name}` : ativo ? t('Banning now', 'Banindo agora') : t('Ban slot', 'Vaga de ban')}
+        style={campeao ? { backgroundImage: `url(${img})`, ...(previa ? { opacity: 0.6 } : {}) } : undefined}
       />
     )
   }

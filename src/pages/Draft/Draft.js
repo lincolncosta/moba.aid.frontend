@@ -16,7 +16,7 @@ import { Analysis } from 'components/Analysis'
 import { Advisor } from 'components/Advisor'
 import { Scout } from 'components/Scout'
 import { DraftTimeline } from 'components/DraftTimeline'
-import { Panel, PanelTitle, Muted, SmallButton, Tabs, Tab, pp } from 'components/Panel'
+import { Panel, PanelTitle, Muted, SmallButton, Tabs, Tab, pp, pts } from 'components/Panel'
 import { WinBar } from 'components/WinBar'
 import campeoesDataset from 'database/champions.json'
 import { useT, useLang, getLang } from 'i18n'
@@ -235,6 +235,77 @@ const ComparacaoDeLinhas = ({ salva, atual, divergencia, meuTime, onTrocar }) =>
   )
 }
 
+// Compara as opções testadas para a ação da vez (prévia), do ponto de vista do usuário.
+// pBase: chance antes da ação; pDe(op): chance com aquela opção (undefined enquanto a API responde).
+const ComparacaoDeOpcoes = ({ opcoes, previa, rotulo, ehBan, pBase, pDe, sugestoes, meuTime, vezDoAdversario, onEscolher, onConfirmar, onLimpar, desabilitado }) => {
+  const t = useT()
+  const minha = (pBlue) => (pBlue == null ? null : meuTime === 'BLUE' ? pBlue : 1 - pBlue)
+  const pct = (p) => (p == null ? '…' : `${(Math.round(p * 1000) / 10).toLocaleString(getLang() === 'pt' ? 'pt-BR' : 'en-US')}%`)
+  const base = minha(pBase)
+  const linhas = opcoes.map((op) => {
+    const p = minha(pDe(op))
+    return { op, p, delta: p != null && base != null ? (p - base) * 100 : null }
+  })
+  const melhor = linhas.reduce((m, l) => (l.p != null && (m == null || l.p > m) ? l.p : m), null)
+  const dadosBan = (nome) => sugestoes?.goal === 'ban' ? (sugestoes.top3 || []).find((s) => s.champion === nome) : null
+
+  return (
+    <Panel>
+      <div style={{ fontWeight: 'bold', fontSize: 15, marginBottom: 4, color: '#ffe14d' }}>
+        {t(`Preview: ${rotulo}`, `Prévia: ${rotulo}`)}
+      </div>
+      <Muted style={{ marginBottom: 6 }}>
+        {vezDoAdversario
+          ? t('Testing the opponent\'s choice. Click another champion to compare; nothing counts until you confirm.', 'Testando a escolha do adversário. Clique em outro campeão para comparar; nada vale até você confirmar.')
+          : t('Click other champions to compare. Nothing counts until you confirm.', 'Clique em outros campeões para comparar. Nada vale até você confirmar.')}
+      </Muted>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, opacity: 0.8, marginBottom: 2 }}>
+        <span>{t('Your win chance before this action', 'Sua chance de vitória antes desta ação')}</span>
+        <b>{pct(base)}</b>
+      </div>
+      {linhas.map(({ op, p, delta }) => {
+        const ativa = previa?.champion?.id === op.champion.id
+        const b = ehBan ? dadosBan(op.champion.name) : null
+        return (
+          <button
+            key={op.champion.id}
+            type="button"
+            onClick={() => onEscolher(op)}
+            style={{
+              display: 'grid', gridTemplateColumns: '28px 1fr auto auto', alignItems: 'center', columnGap: 8,
+              width: '100%', marginTop: 4, padding: '4px 6px', cursor: 'pointer', textAlign: 'left', color: 'white',
+              background: ativa ? 'rgba(255, 225, 77, 0.15)' : 'rgba(255, 255, 255, 0.05)',
+              border: `1px solid ${ativa ? '#ffe14d' : 'rgba(255,255,255,0.15)'}`, borderRadius: 6, font: 'inherit',
+            }}
+          >
+            <span style={{ width: 28, height: 28, borderRadius: 4, backgroundSize: 'cover', backgroundImage: `url(https://ddragon.leagueoflegends.com/cdn/${process.env.REACT_APP_LAST_PATCH}/img/champion/${op.champion.alias}.png)` }} />
+            <span>
+              <b>{op.champion.name}</b>
+              {op.rota && <Muted as="span"> · {t(...(ROLE_OPTIONS.find((r) => r.value === op.rota.value)?.label || [op.rota.label, op.rota.label]))}</Muted>}
+              {ehBan && b && <Muted>{t(`${Math.round(b.pick_probability * 100)}% chance they pick it next · takes ~${pts(b.avoided_pp)} points from them`, `${Math.round(b.pick_probability * 100)}% de chance de escolherem em seguida · tira uns ${pts(b.avoided_pp)} pontos deles`)}</Muted>}
+              {p != null && p === melhor && linhas.length > 1 && !ehBan && !vezDoAdversario && <Muted as="span" style={{ color: '#6fdc6f' }}> · {t('best so far', 'melhor até agora')}</Muted>}
+            </span>
+            <b>{pct(p)}</b>
+            <b style={{ minWidth: 70, textAlign: 'right', color: delta == null ? 'white' : delta > 0.05 ? '#6fdc6f' : delta < -0.05 ? '#ff7a4d' : 'white' }}>{delta == null ? '' : pp(delta)}</b>
+          </button>
+        )
+      })}
+      {ehBan && (
+        <Muted style={{ marginTop: 6 }}>
+          {t('A ban does not change the win chance by itself (the model reads picks). For bans, compare how likely they are to take the champion and what it would be worth to them; the Analysis tab updates with each preview.',
+            'Um ban não muda a chance de vitória sozinho (o modelo lê os picks). Nos bans, compare a chance de eles pegarem o campeão e quanto ele valeria para eles; a aba Análise acompanha cada prévia.')}
+        </Muted>
+      )}
+      <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+        <SmallButton primary disabled={!previa || desabilitado} onClick={onConfirmar} style={{ padding: '6px 14px', fontWeight: 'bold' }}>
+          {previa ? (ehBan ? t(`Confirm ban: ${previa.champion.name}`, `Confirmar ban: ${previa.champion.name}`) : t(`Confirm pick: ${previa.champion.name}`, `Confirmar pick: ${previa.champion.name}`)) : t('Choose an option', 'Escolha uma opção')}
+        </SmallButton>
+        <SmallButton onClick={onLimpar}>{t('Clear comparison', 'Limpar comparação')}</SmallButton>
+      </div>
+    </Panel>
+  )
+}
+
 // ─── Reducer ─────────────────────────────────────────────────────────────────
 // O draft é a lista de ações feitas, em ordem ({ champion, rota }); bans e picks de cada lado
 // são derivados dela. Isso permite desfazer, voltar para qualquer momento e comparar linhas
@@ -366,15 +437,35 @@ export const Draft = memo(() => {
   const [adversarioAutomatico, setAdversarioAutomatico] = useState(true)
   // Muda a cada viagem no tempo; descarta respostas do adversário pedidas antes dela
   const geracao = useRef(0)
+  // Prévia da ação da vez: o campeão clicado entra no draft só para a análise (barra de vitória,
+  // aba Análise) até o usuário confirmar. `opcoes` guarda o que já foi testado nesta vez, para comparar.
+  const [previa, setPrevia] = useState(null) // { champion, rota }
+  const [opcoes, setOpcoes] = useState([])   // [{ champion, rota }]
+  // Respostas do /predict por estado (inclui as prévias), para trocar de opção sem esperar a API
+  const cachePredicao = useRef({})
 
   const { acoes, userRoles, refazer: linhaRefazer, referencia } = estado
   const draft = useMemo(() => montarDraft(acoes, meuTime), [acoes, meuTime])
   const { step, blueBans, redBans, bluePicks, redPicks } = draft
   // Identifica o estado completo (campeões + rotas do usuário) para casar a previsão com ele
   const chave = useMemo(() => chaveDoEstado(acoes, userRoles), [acoes, userRoles])
+  // Estado com a prévia aplicada (igual ao real quando não há prévia)
+  const { acoesVista, rolesVista } = useMemo(() => {
+    if (!previa || acoes.length >= 20) return { acoesVista: acoes, rolesVista: userRoles }
+    const lista = [...acoes, { champion: previa.champion, rota: previa.rota }]
+    const { phase, team } = DRAFT_SEQUENCE[acoes.length]
+    let roles = userRoles
+    if (phase === 'pick' && team === meuTime && previa.rota) {
+      const slot = picksDoUsuarioAte(acoes.length, meuTime)
+      if (!userRoles.includes(previa.rota.value)) { roles = [...userRoles]; roles[slot] = previa.rota.value }
+    }
+    return { acoesVista: lista, rolesVista: roles }
+  }, [acoes, userRoles, previa, meuTime])
+  const vista = useMemo(() => montarDraft(acoesVista, meuTime), [acoesVista, meuTime])
+  const chaveVista = useMemo(() => chaveDoEstado(acoesVista, rolesVista), [acoesVista, rolesVista])
   // Previsão (p_blue) de cada estado já analisado, para comparar linhas
   const [previsoes, setPrevisoes] = useState({})
-  const predicaoAtual = predicao && predicao.chave === chave ? predicao : null
+  const predicaoAtual = predicao && predicao.chave === chaveVista ? predicao : null
 
   const isDraftComplete  = step >= 20
   const currentPhase     = isDraftComplete ? null : DRAFT_SEQUENCE[step].phase
@@ -427,28 +518,29 @@ export const Draft = memo(() => {
   }, [meuTime, history])
 
   // ── Estado do draft no formato da API (picks com rota; rota nula = a API escolhe a mais provável) ──
-  const estadoApi = useCallback(() => {
+  const estadoApiDe = useCallback((d, roles) => {
     const picksDo = (picks, ehUsuario) => picks
-      .map((p, i) => p && { champion: p.campeao.name, role: ehUsuario ? (userRoles[i] || null) : (p.rota?.value || null) })
+      .map((p, i) => p && { champion: p.campeao.name, role: ehUsuario ? (roles[i] || null) : (p.rota?.value || null) })
       .filter(Boolean)
     return {
-      blue: { ...lados.blue, picks: picksDo(bluePicks, meuTime === 'BLUE') },
-      red:  { ...lados.red,  picks: picksDo(redPicks,  meuTime === 'RED') },
-      bans: [...blueBans, ...redBans].filter(Boolean).map(c => c.name),
+      blue: { ...lados.blue, picks: picksDo(d.bluePicks, meuTime === 'BLUE') },
+      red:  { ...lados.red,  picks: picksDo(d.redPicks,  meuTime === 'RED') },
+      bans: [...d.blueBans, ...d.redBans].filter(Boolean).map(c => c.name),
       fearless: fearlessChampions.map(c => c.name),
     }
-  }, [lados, bluePicks, redPicks, blueBans, redBans, userRoles, meuTime, fearlessChampions])
+  }, [lados, meuTime, fearlessChampions])
+  const estadoApi = useCallback(() => estadoApiDe(draft, userRoles), [estadoApiDe, draft, userRoles])
 
   // Ordem do draft para a leitura em texto (quem escolheu às cegas, quem respondeu, pares expostos)
-  const ordemApi = useCallback(() => acoes.map((a, i) => {
+  const ordemApiDe = useCallback((lista, roles) => lista.map((a, i) => {
     const { phase, team } = DRAFT_SEQUENCE[i]
     let role = null
     if (phase === 'pick') {
-      if (team === meuTime) role = userRoles[(team === 'BLUE' ? BLUE_PICK_STEPS : RED_PICK_STEPS).indexOf(i)] || null
+      if (team === meuTime) role = roles[(team === 'BLUE' ? BLUE_PICK_STEPS : RED_PICK_STEPS).indexOf(i)] || null
       else role = a.rota?.value || null
     }
     return { side: team === 'BLUE' ? 'blue' : 'red', kind: phase, champion: a.champion.name, role }
-  }), [acoes, userRoles, meuTime])
+  }), [meuTime])
 
   // ── Record a step and advance ─────────────────────────────────────────────
   const confirmarPasso = useCallback((champion, rota = null) => {
@@ -463,6 +555,24 @@ export const Draft = memo(() => {
     setSugestao(null)
     setSolicitacaoPendente(false)
   }, [step, meuTime])
+
+  // ── Prévia: clicar testa, confirmar grava. Qualquer mudança no draft real descarta a prévia ──
+  useEffect(() => { setPrevia(null); setOpcoes([]) }, [acoes])
+
+  const testarCampeao = useCallback((champion, rota = null) => {
+    if (step >= 20 || loading) return
+    const op = { champion, rota: DRAFT_SEQUENCE[step].phase === 'pick' ? rota : null }
+    setPrevia(op)
+    setOpcoes(prev => {
+      const i = prev.findIndex(o => o.champion.id === champion.id)
+      if (i < 0) return [...prev, op]
+      const novo = [...prev]; novo[i] = op; return novo
+    })
+  }, [step, loading])
+
+  const confirmarPrevia = useCallback(() => {
+    if (previa) confirmarPasso(previa.champion, previa.rota)
+  }, [previa, confirmarPasso])
 
   // ── Viagem no tempo: desfazer, refazer, voltar para um momento, trocar de linha ──
   const pararAdversario = () => {
@@ -560,22 +670,26 @@ export const Draft = memo(() => {
   // ── Análise ao vivo: previsão explicada a cada passo e a cada troca de rota ──
   useEffect(() => {
     if (!meuTime) return
-    const st = estadoApi()
+    const chaveCache = `${lang}#${chaveVista}`
+    const emCache = cachePredicao.current[chaveCache]
+    if (emCache) { setPredicao({ ...emCache, chave: chaveVista }); return }
+    const st = estadoApiDe(vista, rolesVista)
     let ativo = true
-    getPredicao({ blue: st.blue, red: st.red, order: ordemApi() })
+    getPredicao({ blue: st.blue, red: st.red, order: ordemApiDe(acoesVista, rolesVista) })
       .then((r) => {
-        setPrevisoes(prev => ({ ...prev, [chave]: r.p_blue }))
-        if (ativo) setPredicao({ ...r, chave })
+        cachePredicao.current[chaveCache] = r
+        setPrevisoes(prev => ({ ...prev, [chaveVista]: r.p_blue }))
+        if (ativo) setPredicao({ ...r, chave: chaveVista })
       })
       .catch((err) => { if (ativo) setErro(t(`Could not analyse the draft: ${mensagemDeErro(err)}`, `Não deu para analisar o draft: ${mensagemDeErro(err)}`)) })
     return () => { ativo = false }
-  }, [chave, lang]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [chaveVista, lang]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const usarSugestao = (s) => {
     const campeao = findChampion(s.champion)
     if (!campeao || bloqueados.some(c => c.id === campeao.id)) return
     const rota = currentPhase === 'pick' && s.role ? { value: s.role, label: ROLE_LABELS[s.role] } : null
-    confirmarPasso(campeao, rota)
+    testarCampeao(campeao, rota)
   }
 
   const tentarNovamente = () => {
@@ -590,6 +704,8 @@ export const Draft = memo(() => {
       <Button height={35} onClick={tentarNovamente}>{t('Try again', 'Tentar de novo')}</Button>
     </Box>
   )
+
+  const podeEscolher = !isDraftComplete && (!isAITurn || !adversarioAutomatico)
 
   // Aba efetiva: sem sugestões depois do fim do draft, sem scouting sem time adversário
   const temScout = !!lados[aiSide]?.team
@@ -613,7 +729,7 @@ export const Draft = memo(() => {
             <Button height={30} onClick={() => history.push('/')}>{t('New draft', 'Novo draft')}</Button>
           )}
         </Box>
-        <WinBar dados={predicaoAtual || predicao} meuLado={userSide} />
+        <WinBar dados={predicaoAtual || predicao} meuLado={userSide} previa={previa ? `${previa.champion.name}` : null} />
       </Cabecalho>
 
       {avisoDeErro}
@@ -651,19 +767,20 @@ export const Draft = memo(() => {
           <Box flexDirection="column">
             {cabecalhoLado('blue')}
             <LinhaBans>
-              {blueBans.map((campeao, i) => (
-                <CampeaoBanido key={i} compacto ativo={currentBlueBanSlot === i} campeao={campeao} />
+              {vista.blueBans.map((campeao, i) => (
+                <CampeaoBanido key={i} compacto ativo={currentBlueBanSlot === i} previa={currentBlueBanSlot === i && !!campeao} campeao={campeao} />
               ))}
             </LinhaBans>
-            {bluePicks.map((invocador, i) => (
+            {vista.bluePicks.map((invocador, i) => (
               <CardBlueSide
                 key={i}
                 numero={i + 1}
                 invocador={invocador || { campeao: null, rota: null }}
                 ativo={currentBluePickSlot === i}
+                previa={currentBluePickSlot === i && !!invocador?.campeao}
                 jogador={jogadorDoPick('blue', i, invocador)}
               >
-                {meuTime === 'BLUE' && invocador?.campeao && (
+                {meuTime === 'BLUE' && invocador?.campeao && currentBluePickSlot !== i && (
                   <RoleSelect
                     style={{ marginTop: 6 }}
                     value={userRoles[i] || ''}
@@ -688,9 +805,14 @@ export const Draft = memo(() => {
             preencher
             bloqueados={bloqueados}
             loading={loading}
-            selecaoAtiva={!isDraftComplete && (!isAITurn || !adversarioAutomatico)}
-            onSelectCampeao={() => {}}
-            onConfirm={(champion) => confirmarPasso(champion)}
+            selecaoAtiva={podeEscolher}
+            campeaoSelecionado={previa?.champion || null}
+            onSelectCampeao={(campeao) => { if (podeEscolher) testarCampeao(campeao) }}
+            onConfirm={confirmarPrevia}
+            rotuloConfirmar={(c) => c
+              ? (currentPhase === 'ban' ? t(`Confirm ban: ${c.name}`, `Confirmar ban: ${c.name}`) : t(`Confirm pick: ${c.name}`, `Confirmar pick: ${c.name}`))
+              : (currentPhase === 'ban' ? t('Confirm ban', 'Confirmar ban') : t('Confirm pick', 'Confirmar pick'))}
+            dicaSemSelecao={t('Click a champion to preview it; compare as many as you like before confirming.', 'Clique num campeão para ver a prévia; compare quantos quiser antes de confirmar.')}
           />
 
           {fearlessChampions.length > 0 && (
@@ -708,19 +830,20 @@ export const Draft = memo(() => {
           <Box flexDirection="column">
             {cabecalhoLado('red')}
             <LinhaBans style={{ justifyContent: 'flex-end' }}>
-              {redBans.map((campeao, i) => (
-                <CampeaoBanido key={i} compacto ativo={currentRedBanSlot === i} campeao={campeao} />
+              {vista.redBans.map((campeao, i) => (
+                <CampeaoBanido key={i} compacto ativo={currentRedBanSlot === i} previa={currentRedBanSlot === i && !!campeao} campeao={campeao} />
               ))}
             </LinhaBans>
-            {redPicks.map((invocador, i) => (
+            {vista.redPicks.map((invocador, i) => (
               <CardRedSide
                 key={i}
                 numero={i + 1}
                 invocador={invocador || { campeao: null, rota: null }}
                 ativo={currentRedPickSlot === i}
+                previa={currentRedPickSlot === i && !!invocador?.campeao}
                 jogador={jogadorDoPick('red', i, invocador)}
               >
-                {meuTime === 'RED' && invocador?.campeao && (
+                {meuTime === 'RED' && invocador?.campeao && currentRedPickSlot !== i && (
                   <RoleSelect
                     style={{ marginTop: 6 }}
                     value={userRoles[i] || ''}
@@ -753,6 +876,33 @@ export const Draft = memo(() => {
             )}
           </Tabs>
           <ConteudoLateral>
+            {/* Prévia da ação da vez: opções testadas lado a lado, antes de confirmar */}
+            {podeEscolher && opcoes.length > 0 && (
+              <Box mb={8}>
+                <ComparacaoDeOpcoes
+                  opcoes={opcoes}
+                  previa={previa}
+                  rotulo={rotuloDaAcao(step, t)}
+                  ehBan={currentPhase === 'ban'}
+                  pBase={previsoes[chave]}
+                  pDe={(op) => {
+                    const lista = [...acoes, { champion: op.champion, rota: op.rota }]
+                    let roles = userRoles
+                    if (currentPhase === 'pick' && currentTeam === meuTime && op.rota && !userRoles.includes(op.rota.value)) {
+                      roles = [...userRoles]; roles[picksDoUsuarioAte(step, meuTime)] = op.rota.value
+                    }
+                    return previsoes[chaveDoEstado(lista, roles)]
+                  }}
+                  sugestoes={currentTeam === meuTime ? sugestao : null}
+                  meuTime={meuTime}
+                  vezDoAdversario={isAITurn}
+                  onEscolher={setPrevia}
+                  onConfirmar={confirmarPrevia}
+                  onLimpar={() => { setPrevia(null); setOpcoes([]) }}
+                  desabilitado={loading}
+                />
+              </Box>
+            )}
             {/* Comparação "what if" fica visível em qualquer aba enquanto as linhas divergem */}
             {linhasDivergem && (
               <Box mb={8}>
@@ -776,7 +926,7 @@ export const Draft = memo(() => {
                   </Muted>
                 </Panel>
               ) : (
-                <Advisor dados={sugestao} carregando={carregandoSugestao} onUsar={usarSugestao} desabilitado={loading} />
+                <Advisor dados={sugestao} carregando={carregandoSugestao} onUsar={usarSugestao} desabilitado={loading} emTeste={previa?.champion?.name} />
               )
             )}
             {abaAtiva === 'analise' && (

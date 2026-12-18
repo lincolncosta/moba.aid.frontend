@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useRef } from 'react'
 import styled from 'styled-components'
 
 import { Box } from '../Box'
@@ -60,6 +60,7 @@ const Aba = styled.button`
 
   &:hover { color: white; }
   &:hover img { opacity: 1; }
+  ${({ $compacta }) => $compacta && 'padding: 8px 7px 6px;'}
 `
 
 const Busca = styled.input`
@@ -93,17 +94,31 @@ export const PicksBans = ({
   onToggleCampeao,
   preencher = false,
   semRodape = false,
+  rotuloConfirmar,
+  dicaSemSelecao,
   ...props
 }) => {
   const t = useT()
   const [campeaoSelecionadoLocal, setCampeaoSelecionadoLocal] = useState(null)
-  const campeaoSelecionado = campeaoSelecionadoProp || campeaoSelecionadoLocal
+  // Controlado quando a página passa `campeaoSelecionado` (mesmo null): o Draft guarda a prévia
+  const campeaoSelecionado = campeaoSelecionadoProp !== undefined ? campeaoSelecionadoProp : campeaoSelecionadoLocal
 
   useEffect(() => {
     if (confirmarAutomaticamente && campeaoSelecionadoProp && onConfirm) {
       onConfirm(campeaoSelecionadoProp)
     }
   }, [campeaoSelecionadoProp, confirmarAutomaticamente, onConfirm])
+
+  // Busca na mesma linha das abas: em colunas estreitas as abas de rota ficam só com o ícone
+  const barraRef = useRef(null)
+  const [estreita, setEstreita] = useState(false)
+  useEffect(() => {
+    const el = barraRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const obs = new ResizeObserver(([e]) => setEstreita(e.contentRect.width < 640))
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [])
 
   const [aba, setAba] = useState('all')
   const [busca, setBusca] = useState('')
@@ -145,7 +160,7 @@ export const PicksBans = ({
 
   return (
     <Box {...props} style={preencher ? { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 } : undefined}>
-      <BarraAbas role="tablist">
+      <BarraAbas role="tablist" ref={barraRef}>
         {ABAS.map((a) => (
           <Aba
             key={a.value}
@@ -154,10 +169,11 @@ export const PicksBans = ({
             title={t(...a.label)}
             aria-selected={aba === a.value}
             $ativa={aba === a.value}
+            $compacta={estreita}
             onClick={() => setAba(a.value)}
           >
             {a.icone && <img src={a.icone} alt="" />}
-            {t(...a.label)}
+            {(!estreita || !a.icone) && t(...a.label)}
           </Aba>
         ))}
         <Busca
@@ -166,6 +182,12 @@ export const PicksBans = ({
           placeholder={t('Search…', 'Buscar…')}
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter com um só campeão no filtro: seleciona (no draft, vira a prévia)
+            if (e.key !== 'Enter') return
+            const livres = campeoesDaAba.filter((c) => c.id !== -1 && !bloqueados.find((b) => b.id === c.id))
+            if (livres.length === 1) handleSelectCampeao(livres[0])
+          }}
         />
       </BarraAbas>
       <Box
@@ -202,13 +224,18 @@ export const PicksBans = ({
       </Box>
       {!semRodape && <Box height={60} display="flex" justifyContent="center" alignItems="center">
         {selecaoAtiva && !multiSelect && (
-          <Button
-            height={35}
-            disabled={!campeaoSelecionado || loading}
-            onClick={handleConfirmarCampeao}
-          >
-            {t('Select champion', 'Escolher campeão')}
-          </Button>
+          <Box display="flex" alignItems="center" style={{ gap: 12 }}>
+            {!campeaoSelecionado && dicaSemSelecao && (
+              <span style={{ color: 'rgba(255,255,255,0.65)', fontSize: 13 }}>{dicaSemSelecao}</span>
+            )}
+            <Button
+              height={35}
+              disabled={!campeaoSelecionado || loading}
+              onClick={handleConfirmarCampeao}
+            >
+              {rotuloConfirmar ? rotuloConfirmar(campeaoSelecionado) : t('Select champion', 'Escolher campeão')}
+            </Button>
+          </Box>
         )}
       </Box>}
     </Box>

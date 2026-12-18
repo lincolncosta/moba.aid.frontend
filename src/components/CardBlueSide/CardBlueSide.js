@@ -32,22 +32,23 @@ const Card = styled(Box)`
     `}
 `
 
-export const CardBlueSide = ({ numero, invocador, ativo, jogador, children, ...props }) => {
+// `previa`: o campeão da vaga ativa ainda não foi confirmado (só está sendo testado)
+export const CardBlueSide = ({ numero, invocador, ativo, previa, jogador, children, ...props }) => {
   const t = useT()
   const campeaoImg = `https://ddragon.leagueoflegends.com/cdn/${process.env.REACT_APP_LAST_PATCH}/img/champion/${invocador.campeao?.alias}.png`
 
   return (
     <Card py={10} pr={10} ativo={ativo} {...props}>
-      <Image mr={10} height={52} width={52} borderRadius={26} img={invocador.campeao ? campeaoImg : icon}></Image>
+      <Image mr={10} height={52} width={52} borderRadius={26} img={invocador.campeao ? campeaoImg : icon} style={previa ? { opacity: 0.6, outline: '2px dashed #ffe14d', outlineOffset: 2 } : undefined}></Image>
 
       <Box display="flex" flexDirection="column" justifyContent="center" flex={1}>
         {ativo && (
           <Text mb={3} color="white" fontSize={12}>
-            {t('Picking…', 'Escolhendo…')}
+            {previa ? t('Preview (not confirmed)', 'Prévia (não confirmado)') : t('Picking…', 'Escolhendo…')}
           </Text>
         )}
         <Text fontWeight={2} color="white" fontSize={16}>
-          {invocador.campeao && !ativo ? invocador.campeao.name : `${t('Pick', 'Pick')} ${numero}`}
+          {invocador.campeao && (!ativo || previa) ? invocador.campeao.name : `${t('Pick', 'Pick')} ${numero}`}
         </Text>
         {invocador.rota && (
           <Text mt={3} color="white" fontSize={15}>

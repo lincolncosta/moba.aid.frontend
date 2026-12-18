@@ -106,7 +106,8 @@ const Par = ({ par, campeao }) => {
 
 // Os 3 primeiros picks (com a promessa calibrada contra a escolha típica de um profissional),
 // os 3 primeiros bans (chance de o adversário escolher x ganho que daria a ele) e o plano piKL.
-export const Advisor = ({ dados, carregando, onUsar, desabilitado }) => {
+// `onUsar` põe a sugestão em prévia (não confirma); `emTeste` é o nome do campeão em prévia.
+export const Advisor = ({ dados, carregando, onUsar, desabilitado, emTeste }) => {
   const t = useT()
   if (carregando && !dados) return <Panel><PanelTitle>{t('Suggestions', 'Sugestões')}</PanelTitle><Muted>{t('Thinking…', 'Pensando…')}</Muted></Panel>
   if (!dados) return null
@@ -169,8 +170,9 @@ export const Advisor = ({ dados, carregando, onUsar, desabilitado }) => {
               {!ban && <Faixa s={s} />}
             </div>
           </div>
-          <SmallButton primary={i === 0} disabled={desabilitado} onClick={() => onUsar(s)} style={{ padding: '6px 14px', fontWeight: 'bold' }}>
-            {ban ? t('Ban', 'Banir') : t('Pick', 'Escolher')}
+          <SmallButton primary={i === 0} disabled={desabilitado || emTeste === s.champion} onClick={() => onUsar(s)} style={{ padding: '6px 14px', fontWeight: 'bold' }}
+            title={t('Shows this option on the board and in the numbers; confirm below', 'Mostra esta opção no draft e nos números; confirme abaixo')}>
+            {emTeste === s.champion ? t('Previewing', 'Em prévia') : t('Preview', 'Testar')}
           </SmallButton>
         </Cartao>
       ))}
